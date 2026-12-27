@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { downloadAssetUrl, ResolvedAssetCatalog } from '../assetManifest';
 import { ImageCache } from '../canvasRenderer';
-import { GRID_LAYOUTS } from '../presets';
+import { getCanvasDimensions, GRID_LAYOUTS } from '../presets';
 import { buildGeminiNanoBananaPrompt } from '../promptBuilder';
 import { GRADE_PRESETS, PREMADE_TEMPLATES } from '../templates';
 import { CopyVibeId, getTotalUniqueTextPoolCount, getVibePoolCount } from '../textGenerator';
@@ -29,6 +29,7 @@ import {
   AssetCategoryId,
   BlendModeOption,
   BuiltinAsset,
+  CanvasRatioId,
   FrameOverlayId,
   GradeMode,
   GradePresetId,
@@ -52,6 +53,7 @@ import { WorkbenchStep } from './TopStepNav';
 export type StyleSubTab = 'grade' | 'assets' | 'text';
 
 interface ControlPanelProps {
+  studioMode: 'story' | 'ad';
   activeStep: WorkbenchStep;
   onChangeStep: (step: WorkbenchStep) => void;
   styleSubTab: StyleSubTab;
@@ -65,6 +67,7 @@ interface ControlPanelProps {
   selection: SelectionTarget | null;
   onSelect: (sel: SelectionTarget | null) => void;
   onApplyTemplate: (id: TemplateId) => void;
+  onChangeCanvasRatio: (ratio: CanvasRatioId) => void;
   onUploadPhotos: (files: FileList | null) => void;
   onReplaceSlotPhoto: (index: number, files: FileList | null) => void;
   onDeleteSlotPhoto: (index: number) => void;
@@ -99,6 +102,7 @@ interface ControlPanelProps {
 const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789//.:';
 
 export function ControlPanel({
+  studioMode,
   activeStep,
   onChangeStep,
   styleSubTab,
@@ -112,6 +116,7 @@ export function ControlPanel({
   selection,
   onSelect,
   onApplyTemplate,
+  onChangeCanvasRatio,
   onUploadPhotos,
   onReplaceSlotPhoto,
   onDeleteSlotPhoto,
@@ -150,10 +155,22 @@ export function ControlPanel({
 
   const [copyVibe, setCopyVibe] = useState<CopyVibeId>('party');
   const [assetFilter, setAssetFilter] = useState<'all' | AssetCategoryId>('all');
+  const [templateFilter, setTemplateFilter] = useState<'story' | 'ad' | 'all'>(
+    studioMode === 'ad' ? 'ad' : 'story'
+  );
   const [scrambleDisplay, setScrambleDisplay] = useState('');
   const [customAiRequest, setCustomAiRequest] = useState('');
   const [promptMode, setPromptMode] = useState<'full' | 'compact'>('full');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+
+  useEffect(() => {
+    setTemplateFilter(studioMode === 'ad' ? 'ad' : 'story');
+  }, [studioMode]);
+
+  const canvasDims = getCanvasDimensions(state.canvasRatio || '9:16');
+  const visibleTemplates = PREMADE_TEMPLATES.filter((t) =>
+    templateFilter === 'all' ? true : templateFilter === 'ad' ? t.mode === 'ad' : t.mode !== 'ad'
+  );
 
   const activeLayoutMeta = GRID_LAYOUTS.find((g) => g.id === state.layout) || GRID_LAYOUTS[0];
   const activeSlot = state.photos[activePhotoIndex] || state.photos[0];
@@ -271,17 +288,58 @@ export function ControlPanel({
             e.target.value = '';
           }}
         />
-        {/* STEP 1: PRE-MADE TEMPLATE FOLDER + FRAME COUNT + ADD BG */}
+        {/* STEP 1: CANVAS RATIO + PRE-MADE TEMPLATE FOLDER + FRAME COUNT + ADD BG */}
         {activeStep === 'template' && (
           <>
             <div className="panel-section">
               <div className="section-head">
+                <h2 className="section-title">Canvas Format ({canvasDims.width} × {canvasDims.height})</h2>
+                <span className="section-note">Story or Feed Post</span>
+              </div>
+              <div className="chip-row">
+                {(['9:16', '4:5', '1:1'] as CanvasRatioId[]).map((ratio) => (
+                  <button
+                    key={ratio}
+                    type="button"
+                    className={`btn btn-pill ${(state.canvasRatio || '9:16') === ratio ? 'active' : ''}`}
+                    onClick={() => onChangeCanvasRatio(ratio)}
+                  >
+                    {ratio === '9:16' ? '9:16 Story' : ratio === '4:5' ? '4:5 Post' : '1:1 Square'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="panel-section">
+              <div className="section-head">
                 <h2 className="section-title">Pre-Made Templates</h2>
-                <span className="section-note">Tap one to load</span>
+                <div className="chip-row">
+                  <button
+                    type="button"
+                    className={`btn btn-pill ${templateFilter === 'story' ? 'active' : ''}`}
+                    onClick={() => setTemplateFilter('story')}
+                  >
+                    Story
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-pill ${templateFilter === 'ad' ? 'active' : ''}`}
+                    onClick={() => setTemplateFilter('ad')}
+                  >
+                    Ads
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-pill ${templateFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => setTemplateFilter('all')}
+                  >
+                    All
+                  </button>
+                </div>
               </div>
 
               <div className="template-grid">
-                {PREMADE_TEMPLATES.map((tpl) => (
+                {visibleTemplates.map((tpl) => (
                   <button
                     key={tpl.id}
                     type="button"
@@ -1417,12 +1475,16 @@ export function ControlPanel({
           <>
             <div className="panel-section">
               <div className="section-head">
-                <h2 className="section-title">Save Story (1080 × 1920)</h2>
+                <h2 className="section-title">
+                  Save {studioMode === 'ad' ? 'Ad' : state.canvasRatio === '9:16' ? 'Story' : 'Post'} ({canvasDims.width} × {canvasDims.height})
+                </h2>
               </div>
 
               <button type="button" className="btn btn-accent btn-full" onClick={onExportPng}>
                 <Download size={16} />
-                <span>Save Story as PNG</span>
+                <span>
+                  Save {studioMode === 'ad' ? 'Ad' : state.canvasRatio === '9:16' ? 'Story' : 'Post'} as PNG
+                </span>
               </button>
 
               <div style={{ display: 'grid', gridTemplateColumns: canShare ? '1fr 1fr' : '1fr', gap: '8px' }}>

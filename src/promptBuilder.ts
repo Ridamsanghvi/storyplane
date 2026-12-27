@@ -1,4 +1,4 @@
-import { GRID_LAYOUTS } from './presets';
+import { getCanvasDimensions, GRID_LAYOUTS } from './presets';
 import { getTemplateById, GRADE_PRESETS } from './templates';
 import { StoryProjectState } from './types';
 
@@ -9,6 +9,13 @@ export function buildGeminiNanoBananaPrompt(
 ): string {
   const tpl = getTemplateById(state.activeTemplate);
   const layout = GRID_LAYOUTS.find((g) => g.id === state.layout);
+  const ratio = state.canvasRatio || '9:16';
+  const dims = getCanvasDimensions(ratio);
+  const formatKind = tpl.mode === 'ad'
+    ? `promotional ${ratio === '9:16' ? 'Instagram Ad Story' : 'Instagram Ad Post'}`
+    : ratio === '9:16'
+      ? 'vertical Instagram Story'
+      : 'Instagram Post';
 
   const stickerNames = state.stickers.filter((s) => s.visible).map((s) => s.name);
   const textLines = state.texts.filter((t) => t.visible).map((t) => `"${t.text}" (${t.fontStyle})`);
@@ -44,7 +51,7 @@ export function buildGeminiNanoBananaPrompt(
 
   if (mode === 'compact') {
     const parts = [
-      `Create a 9:16 vertical Instagram Story (1080x1920) rearranging the attached photo(s) onto a ${layout?.name ?? state.layout} plane`,
+      `Create a ${ratio} ${formatKind} (${dims.width}x${dims.height}) rearranging the attached photo(s) onto a ${layout?.name ?? state.layout} plane`,
       `inspired by ${tpl.name} with ${gradePreset.name} grading`,
       gradeDescriptors.length ? `(${gradeDescriptors.join(', ')})` : '',
       stickerNames.length ? `featuring ${stickerNames.join(', ')}` : '',
@@ -59,7 +66,7 @@ export function buildGeminiNanoBananaPrompt(
   }
 
   const lines: string[] = [
-    'ROLE / TASK: Edit and composite the attached user photo(s) into a vertical 9:16 (1080x1920) Instagram Story poster without altering the core people or inventing unrelated faces.',
+    `ROLE / TASK: Edit and composite the attached user photo(s) into a ${ratio} (${dims.width}x${dims.height}) ${formatKind} poster without altering the core people or inventing unrelated faces.`,
     '',
     `LAYOUT & PLANE: "${layout?.name ?? state.layout}" plane (${state.photos.length} photo slot${state.photos.length > 1 ? 's' : ''}, plane backdrop ${state.plane.planeBgColor}, frame overlay ${state.plane.frameOverlay}).`,
     `COLOR GRADE (${gradePreset.name}): ${gradeDescriptors.length ? gradeDescriptors.join(', ') : 'clean early-2000s metallic editorial grade'}.`,

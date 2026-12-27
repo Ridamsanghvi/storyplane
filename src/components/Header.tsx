@@ -1,6 +1,8 @@
-import { Download, HelpCircle, RotateCcw, Share2, Undo2 } from 'lucide-react';
+import { ArrowLeft, Download, HelpCircle, RotateCcw, Share2, Undo2 } from 'lucide-react';
 
 interface HeaderProps {
+  onGoHome?: () => void;
+  modeLabel?: string;
   onUndo: () => void;
   canUndo: boolean;
   onReset: () => void;
@@ -11,6 +13,8 @@ interface HeaderProps {
 }
 
 export function Header({
+  onGoHome,
+  modeLabel = '9:16 // 1080×1920',
   onUndo,
   canUndo,
   onReset,
@@ -22,11 +26,24 @@ export function Header({
   return (
     <header className="topbar">
       <div className="brand">
-        <div className="brand-mark" aria-hidden="true" />
+        {onGoHome ? (
+          <button
+            type="button"
+            className="btn"
+            onClick={onGoHome}
+            title="Back to Home"
+            aria-label="Back to Home"
+          >
+            <ArrowLeft size={15} strokeWidth={1.75} />
+            <span className="btn-hide-xs">Home</span>
+          </button>
+        ) : (
+          <div className="brand-mark" aria-hidden="true" />
+        )}
         <div>
           <h1 className="brand-title">STORYPLANE</h1>
         </div>
-        <span className="brand-sub">9:16 // 1080×1920</span>
+        <span className="brand-sub">{modeLabel}</span>
       </div>
 
       <div className="topbar-actions">

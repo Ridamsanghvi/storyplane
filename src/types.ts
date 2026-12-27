@@ -1,3 +1,7 @@
+export type CanvasRatioId = '9:16' | '4:5' | '1:1';
+
+export type StudioAppMode = 'home' | 'story' | 'pfp' | 'ad';
+
 export type GridLayoutId =
   | 'single'
   | 'split-v'
@@ -9,6 +13,10 @@ export type GridLayoutId =
 
 export type TemplateId =
   | 'template-frames-only'
+  | 'template-ad-drop'
+  | 'template-ad-sale'
+  | 'template-ad-event'
+  | 'template-ad-brand'
   | 'template-minimal-clean'
   | 'template-minimal-split'
   | 'template-scenery-sunset'
@@ -155,6 +163,8 @@ export interface BuiltinAsset {
 
 export interface StoryTemplate {
   id: TemplateId;
+  mode?: 'story' | 'ad';
+  defaultRatio?: CanvasRatioId;
   name: string;
   subtitle: string;
   layout: GridLayoutId;
@@ -169,6 +179,7 @@ export interface StoryTemplate {
 
 export interface StoryProjectState {
   activeTemplate: TemplateId;
+  canvasRatio: CanvasRatioId;
   layout: GridLayoutId;
   plane: PlaneSettings;
   photos: PhotoSlot[];

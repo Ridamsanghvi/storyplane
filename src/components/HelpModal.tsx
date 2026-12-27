@@ -31,7 +31,11 @@ const HELP_SECTIONS = [
   },
   {
     title: '7. Spotify + Instagram Music Frame',
-    body: 'Add a Spotify square frame (placed at the top by default), export your 1080×1920 PNG in Save, and drop Instagram’s square Music sticker inside the frame box.',
+    body: 'Add a Spotify square frame (placed at the top by default), export your PNG in Save, and drop Instagram’s square Music sticker inside the frame box.',
+  },
+  {
+    title: '8. Home Modes: Story // Post, PFP Maker & Ads',
+    body: 'Use Home to pick 9:16/4:5/1:1 Story & Post, Advertisement Story // Post, or the Circle + Semicircle PFP Maker with custom photo fill, curated hats/kittens/towers, and 21,000+ searchable add-ons.',
   },
 ];
 

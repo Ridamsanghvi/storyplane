@@ -51,7 +51,7 @@ function parseHexRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function buildTintedStickerCanvas(
+export function buildTintedStickerCanvas(
   img: HTMLImageElement,
   tintColor: string,
   tintAmount: number
@@ -154,19 +154,23 @@ export function loadImageCached(src: string, cache: ImageCache): Promise<HTMLIma
   });
 }
 
-export function getLayoutGeometries(layout: GridLayoutId): SlotGeometry[] {
+export function getLayoutGeometries(
+  layout: GridLayoutId,
+  canvasHeight = STORY_HEIGHT
+): SlotGeometry[] {
   const pad = 48;
   const gap = 24;
+  const sy = canvasHeight / STORY_HEIGHT;
   switch (layout) {
     case 'single':
-      return [{ x: 0, y: 0, w: STORY_WIDTH, h: STORY_HEIGHT, rotation: 0 }];
+      return [{ x: 0, y: 0, w: STORY_WIDTH, h: canvasHeight, rotation: 0 }];
     case 'digicam-frame':
       return [
         {
           x: 66,
-          y: 230,
+          y: Math.round(230 * sy),
           w: STORY_WIDTH - 132,
-          h: 1230,
+          h: Math.round(1230 * sy),
           rotation: 0,
           borderColor: 'rgba(255,255,255,0.28)',
           borderWidth: 3,
@@ -178,18 +182,18 @@ export function getLayoutGeometries(layout: GridLayoutId): SlotGeometry[] {
       return [
         {
           x: pad,
-          y: 220,
+          y: Math.round(220 * sy),
           w: colW,
-          h: 1260,
+          h: Math.round(1260 * sy),
           rotation: 0,
           borderColor: 'rgba(255,255,255,0.22)',
           borderWidth: 2,
         },
         {
           x: pad + colW + gap,
-          y: 220,
+          y: Math.round(220 * sy),
           w: colW,
-          h: 1260,
+          h: Math.round(1260 * sy),
           rotation: 0,
           borderColor: 'rgba(255,255,255,0.22)',
           borderWidth: 2,
@@ -197,11 +201,12 @@ export function getLayoutGeometries(layout: GridLayoutId): SlotGeometry[] {
       ];
     }
     case 'split-h': {
-      const rowH = (1280 - gap) / 2;
+      const rowH = (Math.round(1280 * sy) - gap) / 2;
+      const topY = Math.round(210 * sy);
       return [
         {
           x: pad,
-          y: 210,
+          y: topY,
           w: STORY_WIDTH - pad * 2,
           h: rowH,
           rotation: 0,
@@ -210,7 +215,7 @@ export function getLayoutGeometries(layout: GridLayoutId): SlotGeometry[] {
         },
         {
           x: pad,
-          y: 210 + rowH + gap,
+          y: topY + rowH + gap,
           w: STORY_WIDTH - pad * 2,
           h: rowH,
           rotation: 0,
@@ -221,30 +226,32 @@ export function getLayoutGeometries(layout: GridLayoutId): SlotGeometry[] {
     }
     case 'trio-plane': {
       const halfW = (STORY_WIDTH - pad * 2 - gap) / 2;
+      const topY = Math.round(205 * sy);
+      const topH = Math.round(720 * sy);
       return [
         {
           x: pad,
-          y: 205,
+          y: topY,
           w: STORY_WIDTH - pad * 2,
-          h: 720,
+          h: topH,
           rotation: 0,
           borderColor: 'rgba(255,255,255,0.25)',
           borderWidth: 2,
         },
         {
           x: pad,
-          y: 950,
+          y: topY + topH + gap,
           w: halfW,
-          h: 510,
+          h: Math.round(510 * sy),
           rotation: 0,
           borderColor: 'rgba(255,255,255,0.25)',
           borderWidth: 2,
         },
         {
           x: pad + halfW + gap,
-          y: 950,
+          y: topY + topH + gap,
           w: halfW,
-          h: 510,
+          h: Math.round(510 * sy),
           rotation: 0,
           borderColor: 'rgba(255,255,255,0.25)',
           borderWidth: 2,
@@ -253,21 +260,22 @@ export function getLayoutGeometries(layout: GridLayoutId): SlotGeometry[] {
     }
     case 'grid-2x2': {
       const cellW = (STORY_WIDTH - pad * 2 - gap) / 2;
-      const cellH = (1220 - gap) / 2;
+      const cellH = (Math.round(1220 * sy) - gap) / 2;
+      const topY = Math.round(240 * sy);
       return [
-        { x: pad, y: 240, w: cellW, h: cellH, rotation: 0, borderColor: 'rgba(255,255,255,0.25)', borderWidth: 2 },
-        { x: pad + cellW + gap, y: 240, w: cellW, h: cellH, rotation: 0, borderColor: 'rgba(255,255,255,0.25)', borderWidth: 2 },
-        { x: pad, y: 240 + cellH + gap, w: cellW, h: cellH, rotation: 0, borderColor: 'rgba(255,255,255,0.25)', borderWidth: 2 },
-        { x: pad + cellW + gap, y: 240 + cellH + gap, w: cellW, h: cellH, rotation: 0, borderColor: 'rgba(255,255,255,0.25)', borderWidth: 2 },
+        { x: pad, y: topY, w: cellW, h: cellH, rotation: 0, borderColor: 'rgba(255,255,255,0.25)', borderWidth: 2 },
+        { x: pad + cellW + gap, y: topY, w: cellW, h: cellH, rotation: 0, borderColor: 'rgba(255,255,255,0.25)', borderWidth: 2 },
+        { x: pad, y: topY + cellH + gap, w: cellW, h: cellH, rotation: 0, borderColor: 'rgba(255,255,255,0.25)', borderWidth: 2 },
+        { x: pad + cellW + gap, y: topY + cellH + gap, w: cellW, h: cellH, rotation: 0, borderColor: 'rgba(255,255,255,0.25)', borderWidth: 2 },
       ];
     }
     case 'collage-tilt':
       return [
         {
           x: 74,
-          y: 260,
+          y: Math.round(260 * sy),
           w: 620,
-          h: 770,
+          h: Math.round(770 * sy),
           rotation: -3.2,
           borderColor: 'rgba(255,255,255,0.55)',
           borderWidth: 6,
@@ -275,9 +283,9 @@ export function getLayoutGeometries(layout: GridLayoutId): SlotGeometry[] {
         },
         {
           x: 410,
-          y: 520,
+          y: Math.round(520 * sy),
           w: 590,
-          h: 690,
+          h: Math.round(690 * sy),
           rotation: 4.1,
           borderColor: 'rgba(255,255,255,0.65)',
           borderWidth: 6,
@@ -285,9 +293,9 @@ export function getLayoutGeometries(layout: GridLayoutId): SlotGeometry[] {
         },
         {
           x: 150,
-          y: 960,
+          y: Math.round(960 * sy),
           w: 540,
-          h: 500,
+          h: Math.round(500 * sy),
           rotation: -1.8,
           borderColor: 'rgba(255,255,255,0.6)',
           borderWidth: 6,
@@ -503,10 +511,11 @@ export function buildGradedPlaneBuffer(
   plane: PlaneSettings,
   photos: PhotoSlot[],
   cache: ImageCache,
-  renderScale = 1
+  renderScale = 1,
+  canvasHeight = STORY_HEIGHT
 ): { canvas: HTMLCanvasElement; photoBoxes: HitBox[] } {
   const W = Math.max(90, Math.round(STORY_WIDTH * renderScale));
-  const H = Math.max(160, Math.round(STORY_HEIGHT * renderScale));
+  const H = Math.max(90, Math.round(canvasHeight * renderScale));
 
   const planeCanvas = document.createElement('canvas');
   planeCanvas.width = W;
@@ -538,10 +547,10 @@ export function buildGradedPlaneBuffer(
     for (let gx = 0; gx <= STORY_WIDTH; gx += 72) {
       ctx.beginPath();
       ctx.moveTo(gx, 0);
-      ctx.lineTo(gx, STORY_HEIGHT);
+      ctx.lineTo(gx, canvasHeight);
       ctx.stroke();
     }
-    for (let gy = 0; gy <= STORY_HEIGHT; gy += 72) {
+    for (let gy = 0; gy <= canvasHeight; gy += 72) {
       ctx.beginPath();
       ctx.moveTo(0, gy);
       ctx.lineTo(STORY_WIDTH, gy);
@@ -550,7 +559,7 @@ export function buildGradedPlaneBuffer(
     ctx.restore();
   }
 
-  const geometries = getLayoutGeometries(layout);
+  const geometries = getLayoutGeometries(layout, canvasHeight);
   const photoBoxes: HitBox[] = [];
 
   geometries.forEach((geom, idx) => {
@@ -616,13 +625,18 @@ export function buildGradedPlaneBuffer(
     });
   });
 
-  drawFrameOverlay(ctx, plane.frameOverlay || 'none', plane.planeBgColor);
+  drawFrameOverlay(ctx, plane.frameOverlay || 'none', plane.planeBgColor, canvasHeight);
   ctx.restore();
 
   return { canvas: planeCanvas, photoBoxes };
 }
 
-function drawFrameOverlay(ctx: CanvasRenderingContext2D, overlay: FrameOverlayId, bgHex: string) {
+function drawFrameOverlay(
+  ctx: CanvasRenderingContext2D,
+  overlay: FrameOverlayId,
+  bgHex: string,
+  canvasHeight = STORY_HEIGHT
+) {
   if (overlay === 'none') return;
   const isLightBg = bgHex.toLowerCase().startsWith('#e') || bgHex.toLowerCase().startsWith('#f');
   const lineCol = isLightBg ? 'rgba(15,15,18,0.58)' : 'rgba(240,244,248,0.68)';
@@ -636,8 +650,8 @@ function drawFrameOverlay(ctx: CanvasRenderingContext2D, overlay: FrameOverlayId
     const corners = [
       [m, m, 1, 1],
       [STORY_WIDTH - m, m, -1, 1],
-      [m, STORY_HEIGHT - m, 1, -1],
-      [STORY_WIDTH - m, STORY_HEIGHT - m, -1, -1],
+      [m, canvasHeight - m, 1, -1],
+      [STORY_WIDTH - m, canvasHeight - m, -1, -1],
     ];
     corners.forEach(([cx, cy, dx, dy]) => {
       ctx.beginPath();
@@ -648,27 +662,27 @@ function drawFrameOverlay(ctx: CanvasRenderingContext2D, overlay: FrameOverlayId
     });
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(STORY_WIDTH / 2 - 18, STORY_HEIGHT / 2);
-    ctx.lineTo(STORY_WIDTH / 2 + 18, STORY_HEIGHT / 2);
-    ctx.moveTo(STORY_WIDTH / 2, STORY_HEIGHT / 2 - 18);
-    ctx.lineTo(STORY_WIDTH / 2, STORY_HEIGHT / 2 + 18);
+    ctx.moveTo(STORY_WIDTH / 2 - 18, canvasHeight / 2);
+    ctx.lineTo(STORY_WIDTH / 2 + 18, canvasHeight / 2);
+    ctx.moveTo(STORY_WIDTH / 2, canvasHeight / 2 - 18);
+    ctx.lineTo(STORY_WIDTH / 2, canvasHeight / 2 + 18);
     ctx.stroke();
   } else if (overlay === 'silver-bezel') {
-    const grad = ctx.createLinearGradient(0, 0, STORY_WIDTH, STORY_HEIGHT);
+    const grad = ctx.createLinearGradient(0, 0, STORY_WIDTH, canvasHeight);
     grad.addColorStop(0, 'rgba(245,247,250,0.72)');
     grad.addColorStop(0.5, 'rgba(148,156,168,0.65)');
     grad.addColorStop(1, 'rgba(235,239,245,0.75)');
     ctx.strokeStyle = grad;
     ctx.lineWidth = 6;
-    ctx.strokeRect(24, 24, STORY_WIDTH - 48, STORY_HEIGHT - 48);
+    ctx.strokeRect(24, 24, STORY_WIDTH - 48, canvasHeight - 48);
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(36, 36, STORY_WIDTH - 72, STORY_HEIGHT - 72);
+    ctx.strokeRect(36, 36, STORY_WIDTH - 72, canvasHeight - 72);
     ctx.fillStyle = 'rgba(245,247,250,0.85)';
     [
       [48, 48],
       [STORY_WIDTH - 48, 48],
-      [48, STORY_HEIGHT - 48],
-      [STORY_WIDTH - 48, STORY_HEIGHT - 48],
+      [48, canvasHeight - 48],
+      [STORY_WIDTH - 48, canvasHeight - 48],
     ].forEach(([rx, ry]) => {
       ctx.beginPath();
       ctx.arc(rx, ry, 5, 0, Math.PI * 2);
@@ -676,10 +690,10 @@ function drawFrameOverlay(ctx: CanvasRenderingContext2D, overlay: FrameOverlayId
     });
   } else if (overlay === 'film-border') {
     ctx.fillStyle = 'rgba(8,9,11,0.84)';
-    ctx.fillRect(0, 0, 34, STORY_HEIGHT);
-    ctx.fillRect(STORY_WIDTH - 34, 0, 34, STORY_HEIGHT);
+    ctx.fillRect(0, 0, 34, canvasHeight);
+    ctx.fillRect(STORY_WIDTH - 34, 0, 34, canvasHeight);
     ctx.fillStyle = 'rgba(235,238,242,0.52)';
-    for (let y = 32; y < STORY_HEIGHT - 30; y += 64) {
+    for (let y = 32; y < canvasHeight - 30; y += 64) {
       ctx.fillRect(10, y, 14, 26);
       ctx.fillRect(STORY_WIDTH - 24, y, 14, 26);
     }
@@ -857,10 +871,11 @@ export function renderFullStory(
   cache: ImageCache,
   selectedId: string | null,
   showSelectionOutline: boolean,
-  renderScale = 1
+  renderScale = 1,
+  canvasHeight = STORY_HEIGHT
 ): HitBox[] {
   const W = Math.max(90, Math.round(STORY_WIDTH * renderScale));
-  const H = Math.max(160, Math.round(STORY_HEIGHT * renderScale));
+  const H = Math.max(90, Math.round(canvasHeight * renderScale));
 
   const ctx = targetCanvas.getContext('2d')!;
   targetCanvas.width = W;
@@ -931,7 +946,7 @@ export function renderFullStory(
 
   if (showSelectionOutline && selectedId) {
     const match = hitBoxes.find((b) => b.id === selectedId);
-    if (match && !(match.kind === 'photo' && match.w >= STORY_WIDTH && match.h >= STORY_HEIGHT)) {
+    if (match && !(match.kind === 'photo' && match.w >= STORY_WIDTH && match.h >= canvasHeight)) {
       ctx.save();
       ctx.strokeStyle = match.locked ? '#8E8E93' : '#E5251B';
       ctx.lineWidth = 3;

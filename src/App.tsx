@@ -7,15 +7,17 @@ import {
 import { ControlPanel, StyleSubTab } from './components/ControlPanel';
 import { Header } from './components/Header';
 import { HelpModal } from './components/HelpModal';
+import { HomePage } from './components/HomePage';
+import { PfpStudio } from './components/PfpStudio';
 import { SoloGradeOverlay } from './components/SoloGradeOverlay';
 import { SelectionTarget, StoryCanvas } from './components/StoryCanvas';
 import { TopStepNav, WorkbenchStep } from './components/TopStepNav';
 import {
   BUILTIN_ASSETS,
   BUILTIN_CARDS,
+  getCanvasDimensions,
   GRID_LAYOUTS,
   SAMPLE_PHOTOS,
-  STORY_HEIGHT,
   STORY_WIDTH,
 } from './presets';
 import {
@@ -23,10 +25,12 @@ import {
   isUserUploadedUrl,
   ResolvedAssetCatalog,
 } from './assetManifest';
+import { BUILTIN_PFP_ADDONS } from './pfpAddonCatalog';
 import { getTemplateById, GRADE_PRESETS } from './templates';
 import { CopyVibeId, generateUniqueStoryCopy } from './textGenerator';
 import {
   BuiltinAsset,
+  CanvasRatioId,
   CropRatioId,
   GradePresetId,
   GridLayoutId,
@@ -36,6 +40,7 @@ import {
   PlaneSettings,
   StickerLayer,
   StoryProjectState,
+  StudioAppMode,
   TemplateId,
   TextLayer,
 } from './types';
@@ -131,6 +136,7 @@ function buildStateFromTemplate(
 
   return {
     activeTemplate: tpl.id,
+    canvasRatio: tpl.defaultRatio || '9:16',
     layout: tpl.layout,
     plane: { ...tpl.plane },
     photos,
@@ -141,6 +147,7 @@ function buildStateFromTemplate(
 }
 
 export function App() {
+  const [studioMode, setStudioMode] = useState<StudioAppMode>('home');
   const [doc, setDoc] = useState<{ present: StoryProjectState; past: StoryProjectState[] }>(() => ({
     present: buildStateFromTemplate('template-mirror'),
     past: [],
@@ -162,6 +169,7 @@ export function App() {
     cards: BUILTIN_CARDS,
     samples: SAMPLE_PHOTOS,
     assets: BUILTIN_ASSETS,
+    pfpAddons: BUILTIN_PFP_ADDONS,
   }));
   const [lineCursor, setLineCursor] = useState(0);
   const seenLinesRef = useRef<Set<string>>(new Set());
@@ -175,6 +183,7 @@ export function App() {
       cards: BUILTIN_CARDS,
       samples: SAMPLE_PHOTOS,
       assets: BUILTIN_ASSETS,
+      pfpAddons: BUILTIN_PFP_ADDONS,
     }).then((remote) => {
       if (!cancelled && remote) {
         setCatalog(remote);
@@ -790,16 +799,58 @@ export function App() {
     }
   }
 
+  function handleChangeCanvasRatio(newRatio: CanvasRatioId) {
+    commitState((prev) => {
+      const oldRatio = prev.canvasRatio || '9:16';
+      if (oldRatio === newRatio) return prev;
+      const oldH = getCanvasDimensions(oldRatio).height;
+      const newH = getCanvasDimensions(newRatio).height;
+      const scaleY = newH / oldH;
+      return {
+        ...prev,
+        canvasRatio: newRatio,
+        stickers: prev.stickers.map((s) => ({ ...s, y: Math.round(s.y * scaleY) })),
+        texts: prev.texts.map((t) => ({ ...t, y: Math.round(t.y * scaleY) })),
+        musicWidget: {
+          ...prev.musicWidget,
+          y: Math.round(prev.musicWidget.y * scaleY),
+        },
+      };
+    });
+    flashStatus(`FORMAT ${newRatio}`);
+  }
+
+  function handleSelectMode(mode: Exclude<StudioAppMode, 'home'>) {
+    if (mode === 'pfp') {
+      setStudioMode('pfp');
+      return;
+    }
+    const activeTplMeta = getTemplateById(state.activeTemplate);
+    if (mode === 'ad') {
+      setStudioMode('ad');
+      if (activeTplMeta.mode !== 'ad') {
+        handleApplyTemplate('template-ad-drop');
+      }
+      return;
+    }
+    setStudioMode('story');
+    if (activeTplMeta.mode === 'ad') {
+      handleApplyTemplate('template-mirror');
+    }
+  }
+
   function renderCleanExportCanvas(): HTMLCanvasElement {
+    const dims = getCanvasDimensions(state.canvasRatio || '9:16');
     const outCanvas = document.createElement('canvas');
     outCanvas.width = STORY_WIDTH;
-    outCanvas.height = STORY_HEIGHT;
+    outCanvas.height = dims.height;
     const { canvas: plane, photoBoxes } = buildGradedPlaneBuffer(
       state.layout,
       state.plane,
       state.photos,
       imageCacheRef.current,
-      1
+      1,
+      dims.height
     );
     renderFullStory(
       outCanvas,
@@ -811,12 +862,14 @@ export function App() {
       imageCacheRef.current,
       null,
       false,
-      1
+      1,
+      dims.height
     );
     return outCanvas;
   }
 
   function handleExportImage(mime: 'image/png' | 'image/jpeg') {
+    const dims = getCanvasDimensions(state.canvasRatio || '9:16');
     const clean = renderCleanExportCanvas();
     const ext = mime === 'image/png' ? 'png' : 'jpg';
     const dataUrl = clean.toDataURL(mime, 0.94);
@@ -825,7 +878,7 @@ export function App() {
     link.href = dataUrl;
     link.click();
     setHasUnsavedEdits(false);
-    flashStatus(`SAVED 1080×1920 ${ext.toUpperCase()}`);
+    flashStatus(`SAVED ${dims.width}×${dims.height} ${ext.toUpperCase()}`);
   }
 
   async function handleShareStory() {
@@ -899,9 +952,41 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  const dims = getCanvasDimensions(state.canvasRatio || '9:16');
+  const activeModeForPanel: 'story' | 'ad' = studioMode === 'ad' ? 'ad' : 'story';
+
+  if (studioMode === 'home') {
+    return (
+      <>
+        <HomePage
+          onSelectMode={handleSelectMode}
+          onOpenHelp={() => setShowHelp(true)}
+          hasActiveWork={hasUnsavedEdits || hasCustomPhotos}
+        />
+        {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
+      </>
+    );
+  }
+
+  if (studioMode === 'pfp') {
+    return (
+      <>
+        <PfpStudio
+          catalog={catalog}
+          imageCacheRef={imageCacheRef}
+          onGoHome={() => setStudioMode('home')}
+          onOpenHelp={() => setShowHelp(true)}
+        />
+        {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
+      </>
+    );
+  }
+
   return (
     <div className="app-shell">
       <Header
+        onGoHome={() => setStudioMode('home')}
+        modeLabel={`${studioMode === 'ad' ? 'AD ' : ''}${dims.label}`}
         onUndo={handleUndo}
         canUndo={canUndo}
         onReset={handleReset}
@@ -973,6 +1058,7 @@ export function App() {
         />
 
         <ControlPanel
+          studioMode={activeModeForPanel}
           activeStep={activeStep}
           onChangeStep={(step) => {
             if (step !== 'style') setSoloGradeIndex(null);
@@ -992,6 +1078,7 @@ export function App() {
           selection={selection}
           onSelect={setSelection}
           onApplyTemplate={handleApplyTemplate}
+          onChangeCanvasRatio={handleChangeCanvasRatio}
           onUploadPhotos={handleUploadPhotos}
           onReplaceSlotPhoto={handleReplaceSlotPhoto}
           onDeleteSlotPhoto={handleDeleteSlotPhoto}
