@@ -13,6 +13,7 @@ import {
   Music,
   Plus,
   Share2,
+  Sliders,
   Trash2,
   Unlock,
   Upload,
@@ -25,7 +26,6 @@ import { GRADE_PRESETS, PREMADE_TEMPLATES } from '../templates';
 import {
   BlendModeOption,
   BuiltinAsset,
-  CropRatioId,
   FrameOverlayId,
   GradePresetId,
   GridLayoutId,
@@ -52,6 +52,9 @@ interface ControlPanelProps {
   onChangeStyleSubTab: (sub: StyleSubTab) => void;
   state: StoryProjectState;
   activePhotoIndex: number;
+  soloGradeIndex: number | null;
+  onEnterSoloGrade: (idx: number) => void;
+  onExitSoloGrade: () => void;
   onSelectPhotoIndex: (idx: number) => void;
   selection: SelectionTarget | null;
   onSelect: (sel: SelectionTarget | null) => void;
@@ -94,6 +97,9 @@ export function ControlPanel({
   onChangeStyleSubTab,
   state,
   activePhotoIndex,
+  soloGradeIndex,
+  onEnterSoloGrade,
+  onExitSoloGrade,
   onSelectPhotoIndex,
   selection,
   onSelect,
@@ -448,12 +454,37 @@ export function ControlPanel({
             <div className="panel-section">
               <div className="section-head">
                 <h2 className="section-title">
-                  Editing Photo Slot 0{activePhotoIndex + 1}
+                  Slot 0{activePhotoIndex + 1} {activeSlot?.locked ? '(Locked)' : ''}
                 </h2>
                 <div className="chip-row">
+                  {activeSlot && (
+                    <button
+                      type="button"
+                      className={`btn btn-pill ${activeSlot.locked ? 'active' : ''}`}
+                      onClick={() =>
+                        onUpdatePhotoSlot(activePhotoIndex, { locked: !activeSlot.locked })
+                      }
+                    >
+                      {activeSlot.locked ? <Lock size={12} /> : <Unlock size={12} />}
+                      <span>{activeSlot.locked ? 'Locked' : 'Lock'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={`btn btn-pill ${soloGradeIndex === activePhotoIndex ? 'btn-accent' : ''}`}
+                    onClick={() =>
+                      soloGradeIndex === activePhotoIndex
+                        ? onExitSoloGrade()
+                        : onEnterSoloGrade(activePhotoIndex)
+                    }
+                  >
+                    {soloGradeIndex === activePhotoIndex ? <Check size={12} /> : <Sliders size={12} />}
+                    <span>{soloGradeIndex === activePhotoIndex ? 'Done' : 'Solo Grade'}</span>
+                  </button>
                   <button
                     type="button"
                     className="btn btn-pill"
+                    disabled={Boolean(activeSlot?.locked)}
                     onClick={() => replaceSlotInputRef.current?.click()}
                   >
                     <Upload size={12} />
@@ -462,6 +493,7 @@ export function ControlPanel({
                   <button
                     type="button"
                     className="btn btn-pill"
+                    disabled={Boolean(activeSlot?.locked)}
                     onClick={() => onDeleteSlotPhoto(activePhotoIndex)}
                     aria-label={`Delete photo slot 0${activePhotoIndex + 1}`}
                   >
@@ -501,106 +533,49 @@ export function ControlPanel({
 
               {activeSlot && (
                 <>
-                  {/* Resize & Crop */}
                   <div className="section-head" style={{ marginTop: '4px' }}>
-                    <span className="section-note">Resize & Crop (Slot 0{activePhotoIndex + 1})</span>
-                    <button
-                      type="button"
-                      className="btn btn-pill"
-                      onClick={() =>
-                        onUpdatePhotoSlot(activePhotoIndex, {
-                          zoom: 1,
-                          offsetX: 0,
-                          offsetY: 0,
-                          rotation: 0,
-                          skewX: 0,
-                          skewY: 0,
-                          cropRatio: 'slot',
-                        })
-                      }
-                    >
-                      Reset Crop
-                    </button>
+                    <span className="section-note">
+                      {activeSlot.locked
+                        ? 'Locked (tap & hold image to unlock) — Color Grade only'
+                        : `Resize & Gesture Tips · Double-tap image to cycle crop (${activeSlot.cropRatio === 'slot' ? 'Auto' : activeSlot.cropRatio})`}
+                    </span>
                   </div>
 
-                  <div className="chip-row">
-                    {(['slot', '1:1', '4:5', '3:4', '16:9'] as CropRatioId[]).map((ratio) => (
-                      <button
-                        key={ratio}
-                        type="button"
-                        className={`btn btn-pill ${activeSlot.cropRatio === ratio ? 'active' : ''}`}
-                        onClick={() =>
-                          onUpdatePhotoSlot(activePhotoIndex, { cropRatio: ratio })
-                        }
-                      >
-                        Crop: {ratio === 'slot' ? 'Auto' : ratio}
-                      </button>
-                    ))}
-                  </div>
+                  {!activeSlot.locked && (
+                    <>
+                      <div className="slider-row">
+                        <label htmlFor="slot-zoom">Resize / Zoom</label>
+                        <input
+                          id="slot-zoom"
+                          type="range"
+                          min="0.5"
+                          max="2.8"
+                          step="0.02"
+                          value={activeSlot.zoom}
+                          onChange={(e) =>
+                            onUpdatePhotoSlot(activePhotoIndex, { zoom: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.zoom.toFixed(2)}x</span>
+                      </div>
 
-                  <div className="slider-row">
-                    <label htmlFor="slot-zoom">Resize / Zoom</label>
-                    <input
-                      id="slot-zoom"
-                      type="range"
-                      min="0.5"
-                      max="2.8"
-                      step="0.02"
-                      value={activeSlot.zoom}
-                      onChange={(e) =>
-                        onUpdatePhotoSlot(activePhotoIndex, { zoom: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.zoom.toFixed(2)}x</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="slot-panx">Crop Pan X</label>
-                    <input
-                      id="slot-panx"
-                      type="range"
-                      min="-0.6"
-                      max="0.6"
-                      step="0.01"
-                      value={activeSlot.offsetX}
-                      onChange={(e) =>
-                        onUpdatePhotoSlot(activePhotoIndex, { offsetX: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{Math.round(activeSlot.offsetX * 100)}%</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="slot-pany">Crop Pan Y</label>
-                    <input
-                      id="slot-pany"
-                      type="range"
-                      min="-0.6"
-                      max="0.6"
-                      step="0.01"
-                      value={activeSlot.offsetY}
-                      onChange={(e) =>
-                        onUpdatePhotoSlot(activePhotoIndex, { offsetY: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{Math.round(activeSlot.offsetY * 100)}%</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="slot-rot">Rotate</label>
-                    <input
-                      id="slot-rot"
-                      type="range"
-                      min="-30"
-                      max="30"
-                      step="0.5"
-                      value={activeSlot.rotation}
-                      onChange={(e) =>
-                        onUpdatePhotoSlot(activePhotoIndex, { rotation: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.rotation}°</span>
-                  </div>
+                      <div className="slider-row">
+                        <label htmlFor="slot-rot">Rotate</label>
+                        <input
+                          id="slot-rot"
+                          type="range"
+                          min="-30"
+                          max="30"
+                          step="0.5"
+                          value={activeSlot.rotation}
+                          onChange={(e) =>
+                            onUpdatePhotoSlot(activePhotoIndex, { rotation: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.rotation}°</span>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
             </div>

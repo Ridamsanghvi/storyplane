@@ -18,6 +18,7 @@ import {
 import { getTemplateById, GRADE_PRESETS } from './templates';
 import {
   BuiltinAsset,
+  CropRatioId,
   GradePresetId,
   GridLayoutId,
   MusicWidgetConfig,
@@ -29,6 +30,8 @@ import {
   TemplateId,
   TextLayer,
 } from './types';
+
+const CROP_SEQUENCE: CropRatioId[] = ['slot', '1:1', '4:5', '3:4', '16:9'];
 
 function makeSlot(
   src: string,
@@ -84,6 +87,7 @@ export function App() {
   const [activeStep, setActiveStep] = useState<WorkbenchStep>('template');
   const [styleSubTab, setStyleSubTab] = useState<StyleSubTab>('grade');
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [soloGradeIndex, setSoloGradeIndex] = useState<number | null>(null);
   const [selection, setSelection] = useState<SelectionTarget | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [lineCursor, setLineCursor] = useState(0);
@@ -130,12 +134,14 @@ export function App() {
   }
 
   function handleApplyTemplate(templateId: TemplateId) {
+    setSoloGradeIndex(null);
     commitState((prev) => buildStateFromTemplate(templateId, prev.photos));
     setSelection(null);
     flashStatus(`LOADED ${getTemplateById(templateId).name.toUpperCase()}`);
   }
 
   function handleReset() {
+    setSoloGradeIndex(null);
     commitState((prev) => buildStateFromTemplate(prev.activeTemplate, prev.photos));
     setSelection(null);
     flashStatus('RESET TEMPLATE');
@@ -162,6 +168,10 @@ export function App() {
 
   function handleReplaceSlotPhoto(index: number, files: FileList | null) {
     if (!files || files.length === 0) return;
+    if (state.photos[index]?.locked) {
+      flashStatus('LOCKED — HOLD TO UNLOCK');
+      return;
+    }
     const file = files[0];
     const url = URL.createObjectURL(file);
     commitState((prev) => {
@@ -186,6 +196,10 @@ export function App() {
   }
 
   function handleDeleteSlotPhoto(index: number) {
+    if (state.photos[index]?.locked) {
+      flashStatus('LOCKED — HOLD TO UNLOCK');
+      return;
+    }
     commitState((prev) => {
       const nextPhotos = [...prev.photos];
       const existing = nextPhotos[index];
@@ -196,7 +210,81 @@ export function App() {
     flashStatus(`CLEARED SLOT 0${index + 1}`);
   }
 
+  function handleCyclePhotoCrop(index: number) {
+    const slot = state.photos[index];
+    if (!slot) return;
+    if (slot.locked) {
+      flashStatus('LOCKED — HOLD TO UNLOCK');
+      return;
+    }
+    const currIdx = CROP_SEQUENCE.indexOf(slot.cropRatio);
+    const nextRatio = CROP_SEQUENCE[(currIdx + 1) % CROP_SEQUENCE.length];
+    commitState((prev) => {
+      const nextPhotos = [...prev.photos];
+      const existing = nextPhotos[index];
+      if (!existing) return prev;
+      nextPhotos[index] = { ...existing, cropRatio: nextRatio };
+      return { ...prev, photos: nextPhotos };
+    });
+    flashStatus(`CROP: ${nextRatio === 'slot' ? 'AUTO' : nextRatio}`);
+  }
+
+  function handleToggleLockTarget(kind: 'sticker' | 'text' | 'music' | 'photo', id: string) {
+    if (kind === 'photo') {
+      const idx = Number(id) || 0;
+      const lockedNext = !state.photos[idx]?.locked;
+      handleUpdatePhotoSlot(idx, { locked: lockedNext });
+      flashStatus(lockedNext ? `SLOT 0${idx + 1} LOCKED` : `SLOT 0${idx + 1} UNLOCKED`);
+    } else if (kind === 'sticker') {
+      const s = state.stickers.find((x) => x.id === id);
+      if (s) {
+        handleUpdateSticker(id, { locked: !s.locked });
+        flashStatus(!s.locked ? 'ASSET LOCKED' : 'ASSET UNLOCKED');
+      }
+    } else if (kind === 'text') {
+      const t = state.texts.find((x) => x.id === id);
+      if (t) {
+        handleUpdateText(id, { locked: !t.locked });
+        flashStatus(!t.locked ? 'TEXT LOCKED' : 'TEXT UNLOCKED');
+      }
+    } else if (kind === 'music') {
+      const lockedNext = !state.musicWidget.locked;
+      handleUpdateMusicWidget({ locked: lockedNext });
+      flashStatus(lockedNext ? 'AUDIO LOCKED' : 'AUDIO UNLOCKED');
+    }
+  }
+
+  function handleDeleteTarget(kind: 'sticker' | 'text' | 'music' | 'photo', id: string) {
+    if (kind === 'sticker') handleDeleteSticker(id);
+    if (kind === 'text') handleDeleteText(id);
+    if (kind === 'music') {
+      if (state.musicWidget.locked) {
+        flashStatus('LOCKED — UNLOCK IN LAYERS');
+        return;
+      }
+      handleUpdateMusicWidget({ enabled: false });
+      setSelection(null);
+    }
+    if (kind === 'photo') handleDeleteSlotPhoto(Number(id) || 0);
+  }
+
+  function handleEnterSoloGrade(photoIdx: number) {
+    setActivePhotoIndex(photoIdx);
+    setSelection({ kind: 'photo', id: String(photoIdx) });
+    setStyleSubTab('grade');
+    setActiveStep('style');
+    setSoloGradeIndex(photoIdx);
+  }
+
+  function handleExitSoloGrade() {
+    setSoloGradeIndex(null);
+  }
+
   function handleApplySamplePhoto(sampleSrc: string, label: string) {
+    if (state.photos[activePhotoIndex]?.locked) {
+      flashStatus('LOCKED — HOLD TO UNLOCK');
+      return;
+    }
     commitState((prev) => {
       const slots = [...prev.photos];
       const existing = slots[activePhotoIndex];
@@ -229,6 +317,13 @@ export function App() {
       const nextPhotos = [...prev.photos];
       const existing = nextPhotos[index] || prev.photos[0];
       if (!existing) return prev;
+      if (existing.locked && patch.locked === undefined) {
+        const sanitized: Partial<PhotoSlot> = {};
+        if (patch.visible !== undefined) sanitized.visible = patch.visible;
+        if (Object.keys(sanitized).length === 0) return prev;
+        nextPhotos[index] = { ...existing, ...sanitized };
+        return { ...prev, photos: nextPhotos };
+      }
       nextPhotos[index] = { ...existing, ...patch };
       return { ...prev, photos: nextPhotos };
     });
@@ -354,10 +449,12 @@ export function App() {
   }
 
   function handleDeleteSticker(id: string) {
-    commitState((prev) => ({
-      ...prev,
-      stickers: prev.stickers.filter((s) => s.id !== id),
-    }));
+    const existing = state.stickers.find((s) => s.id === id);
+    if (existing?.locked) {
+      flashStatus('LOCKED — UNLOCK IN LAYERS');
+      return;
+    }
+    commitState((prev) => ({ ...prev, stickers: prev.stickers.filter((s) => s.id !== id) }));
     if (selection?.id === id) setSelection(null);
   }
 
@@ -404,6 +501,11 @@ export function App() {
   }
 
   function handleDeleteText(id: string) {
+    const existing = state.texts.find((t) => t.id === id);
+    if (existing?.locked) {
+      flashStatus('LOCKED — UNLOCK IN LAYERS');
+      return;
+    }
     commitState((prev) => ({
       ...prev,
       texts: prev.texts.filter((t) => t.id !== id),
@@ -471,6 +573,10 @@ export function App() {
     if (selection.kind === 'sticker') handleDeleteSticker(selection.id);
     if (selection.kind === 'text') handleDeleteText(selection.id);
     if (selection.kind === 'music') {
+      if (state.musicWidget.locked) {
+        flashStatus('LOCKED — UNLOCK IN LAYERS');
+        return;
+      }
       handleUpdateMusicWidget({ enabled: false });
       setSelection(null);
     }
@@ -484,6 +590,10 @@ export function App() {
     if (selection.kind === 'sticker') {
       const st = state.stickers.find((s) => s.id === selection.id);
       if (st) {
+        if (st.locked) {
+          flashStatus('LOCKED — UNLOCK IN LAYERS');
+          return;
+        }
         handleUpdateSticker(st.id, {
           width: Math.max(80, Math.min(1300, st.width + delta * 36)),
         });
@@ -491,11 +601,19 @@ export function App() {
     } else if (selection.kind === 'text') {
       const t = state.texts.find((x) => x.id === selection.id);
       if (t) {
+        if (t.locked) {
+          flashStatus('LOCKED — UNLOCK IN LAYERS');
+          return;
+        }
         handleUpdateText(t.id, {
           fontSize: Math.max(18, Math.min(180, t.fontSize + delta * 8)),
         });
       }
     } else if (selection.kind === 'music') {
+      if (state.musicWidget.locked) {
+        flashStatus('LOCKED — UNLOCK IN LAYERS');
+        return;
+      }
       handleUpdateMusicWidget({
         scale: Math.max(0.65, Math.min(1.4, Number((state.musicWidget.scale + delta * 0.06).toFixed(2)))),
       });
@@ -503,6 +621,10 @@ export function App() {
       const idx = Number(selection.id) || 0;
       const slot = state.photos[idx];
       if (slot) {
+        if (slot.locked) {
+          flashStatus('LOCKED — HOLD TO UNLOCK');
+          return;
+        }
         handleUpdatePhotoSlot(idx, {
           zoom: Math.max(0.5, Math.min(2.8, Number((slot.zoom + delta * 0.08).toFixed(2)))),
         });
@@ -600,15 +722,17 @@ export function App() {
       e.preventDefault();
       if (selection.kind === 'sticker') {
         const st = state.stickers.find((s) => s.id === selection.id);
-        if (st) handleUpdateSticker(st.id, { x: st.x + dx, y: st.y + dy });
+        if (st && !st.locked) handleUpdateSticker(st.id, { x: st.x + dx, y: st.y + dy });
       } else if (selection.kind === 'text') {
         const txt = state.texts.find((t) => t.id === selection.id);
-        if (txt) handleUpdateText(txt.id, { x: txt.x + dx, y: txt.y + dy });
+        if (txt && !txt.locked) handleUpdateText(txt.id, { x: txt.x + dx, y: txt.y + dy });
       } else if (selection.kind === 'music') {
-        handleUpdateMusicWidget({
-          x: state.musicWidget.x + dx,
-          y: state.musicWidget.y + dy,
-        });
+        if (!state.musicWidget.locked) {
+          handleUpdateMusicWidget({
+            x: state.musicWidget.x + dx,
+            y: state.musicWidget.y + dy,
+          });
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -626,13 +750,22 @@ export function App() {
         canShare={canShare}
       />
 
-      <TopStepNav activeStep={activeStep} onChangeStep={setActiveStep} />
+      <TopStepNav
+        activeStep={activeStep}
+        onChangeStep={(step) => {
+          if (step !== 'style') setSoloGradeIndex(null);
+          setActiveStep(step);
+        }}
+      />
 
       <main className="studio-vertical">
         <StoryCanvas
           state={state}
           activePhotoIndex={activePhotoIndex}
           selection={selection}
+          soloGradeIndex={soloGradeIndex}
+          onEnterSoloGrade={handleEnterSoloGrade}
+          onExitSoloGrade={handleExitSoloGrade}
           onSelect={(sel) => {
             setSelection(sel);
             if (!sel) return;
@@ -654,10 +787,25 @@ export function App() {
               }
             }
           }}
-          onMoveSticker={(id, x, y) => handleUpdateSticker(id, { x, y })}
-          onMoveText={(id, x, y) => handleUpdateText(id, { x, y })}
-          onMoveMusic={(x, y) => handleUpdateMusicWidget({ x, y })}
-          onPanPhoto={(idx, offsetX, offsetY) => handleUpdatePhotoSlot(idx, { offsetX, offsetY })}
+          onMoveSticker={(id, x, y) => {
+            if (state.stickers.find((s) => s.id === id)?.locked) return;
+            handleUpdateSticker(id, { x, y });
+          }}
+          onMoveText={(id, x, y) => {
+            if (state.texts.find((t) => t.id === id)?.locked) return;
+            handleUpdateText(id, { x, y });
+          }}
+          onMoveMusic={(x, y) => {
+            if (state.musicWidget.locked) return;
+            handleUpdateMusicWidget({ x, y });
+          }}
+          onPanPhoto={(idx, offsetX, offsetY) => {
+            if (state.photos[idx]?.locked) return;
+            handleUpdatePhotoSlot(idx, { offsetX, offsetY });
+          }}
+          onCyclePhotoCrop={handleCyclePhotoCrop}
+          onToggleLockTarget={handleToggleLockTarget}
+          onDeleteTarget={handleDeleteTarget}
           onDeleteSelected={handleDeleteSelected}
           onScaleSelected={handleScaleSelected}
           exportCanvasRef={exportCanvasRef}
@@ -667,11 +815,20 @@ export function App() {
 
         <ControlPanel
           activeStep={activeStep}
-          onChangeStep={setActiveStep}
+          onChangeStep={(step) => {
+            if (step !== 'style') setSoloGradeIndex(null);
+            setActiveStep(step);
+          }}
           styleSubTab={styleSubTab}
-          onChangeStyleSubTab={setStyleSubTab}
+          onChangeStyleSubTab={(sub) => {
+            if (sub !== 'grade') setSoloGradeIndex(null);
+            setStyleSubTab(sub);
+          }}
           state={state}
           activePhotoIndex={activePhotoIndex}
+          soloGradeIndex={soloGradeIndex}
+          onEnterSoloGrade={handleEnterSoloGrade}
+          onExitSoloGrade={handleExitSoloGrade}
           onSelectPhotoIndex={setActivePhotoIndex}
           selection={selection}
           onSelect={setSelection}

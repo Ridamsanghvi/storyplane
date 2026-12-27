@@ -30,6 +30,7 @@ export interface HitBox {
   y: number;
   w: number;
   h: number;
+  locked?: boolean;
 }
 
 export type ImageCache = Map<string, HTMLImageElement>;
@@ -238,7 +239,7 @@ function getCroppedSlotSize(boxW: number, boxH: number, ratio: CropRatioId): { w
  * Renders and grades a single PhotoSlot inside its own tight buffer so grading & pixelation
  * only affect THAT specific photo slot and never bleed into other slots or the plane backdrop.
  */
-function buildSingleGradedSlotCanvas(
+export function buildSingleGradedSlotCanvas(
   img: HTMLImageElement,
   slot: PhotoSlot,
   slotW: number,
@@ -504,16 +505,15 @@ export function buildGradedPlaneBuffer(
     }
     ctx.restore();
 
-    if (!slot || !slot.locked) {
-      photoBoxes.push({
-        kind: 'photo',
-        id: String(idx),
-        x: cx - croppedW / 2,
-        y: cy - croppedH / 2,
-        w: croppedW,
-        h: croppedH,
-      });
-    }
+    photoBoxes.push({
+      kind: 'photo',
+      id: String(idx),
+      x: cx - croppedW / 2,
+      y: cy - croppedH / 2,
+      w: croppedW,
+      h: croppedH,
+      locked: Boolean(slot?.locked),
+    });
   });
 
   drawFrameOverlay(ctx, plane.frameOverlay || 'none', plane.planeBgColor);
@@ -828,9 +828,9 @@ export function renderFullStory(
     const match = hitBoxes.find((b) => b.id === selectedId);
     if (match && !(match.kind === 'photo' && match.w >= STORY_WIDTH && match.h >= STORY_HEIGHT)) {
       ctx.save();
-      ctx.strokeStyle = '#E5251B';
+      ctx.strokeStyle = match.locked ? '#8E8E93' : '#E5251B';
       ctx.lineWidth = 3;
-      ctx.setLineDash([12, 8]);
+      ctx.setLineDash(match.locked ? [6, 10] : [12, 8]);
       ctx.strokeRect(match.x, match.y, match.w, match.h);
       ctx.restore();
     }
@@ -838,4 +838,58 @@ export function renderFullStory(
 
   ctx.restore();
   return hitBoxes;
+}
+
+/**
+ * Renders ONLY a single enlarged photo (no frame, no stickers, no text, no other slots)
+ * for full-focus Solo Color Grading.
+ */
+export function renderSoloPhotoGradeCanvas(
+  targetCanvas: HTMLCanvasElement,
+  slot: PhotoSlot | undefined,
+  cache: ImageCache,
+  renderScale = 0.5
+): void {
+  const W = Math.max(90, Math.round(STORY_WIDTH * renderScale));
+  const H = Math.max(160, Math.round(STORY_HEIGHT * renderScale));
+  targetCanvas.width = W;
+  targetCanvas.height = H;
+
+  const ctx = targetCanvas.getContext('2d')!;
+  ctx.fillStyle = '#0c0c0e';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!slot || !slot.src) {
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.font = '600 18px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('NO PHOTO IN SLOT', W / 2, H / 2);
+    return;
+  }
+
+  const img = cache.get(slot.src);
+  if (!img || !img.complete || img.naturalWidth === 0) return;
+
+  // Enlarge photo to fill 92% of the canvas width/height while preserving its exact aspect ratio
+  const maxW = STORY_WIDTH * 0.94;
+  const maxH = STORY_HEIGHT * 0.94;
+  const fit = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+  const dispW = img.naturalWidth * fit;
+  const dispH = img.naturalHeight * fit;
+
+  const soloSlot: PhotoSlot = {
+    ...slot,
+    zoom: 1,
+    offsetX: 0,
+    offsetY: 0,
+    rotation: 0,
+    skewX: 0,
+    skewY: 0,
+  };
+
+  const graded = buildSingleGradedSlotCanvas(img, soloSlot, dispW, dispH, renderScale);
+  const dw = dispW * renderScale;
+  const dh = dispH * renderScale;
+  ctx.drawImage(graded, (W - dw) / 2, (H - dh) / 2, dw, dh);
 }

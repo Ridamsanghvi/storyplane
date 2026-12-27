@@ -1,7 +1,7 @@
 # STORYPLANE
 
 In-browser `1080x1920` Story composer built with React, Vite, and HTML5 Canvas for mobile, tablet, and desktop browsers.
-Users pick a pre-made template, upload custom photos or backdrop cards, resize/crop/grade each photo slot independently, layer Y2K assets and live typography, and export PNG/JPG Stories or Gemini prompts.
+Users pick a pre-made template, upload custom photos or backdrop cards, double-tap to cycle photo crops, tap-and-hold to lock layers or open Solo Color Grade mode, layer Y2K assets and live typography, and export PNG/JPG Stories or Gemini prompts.
 
 ## Prerequisites
 
