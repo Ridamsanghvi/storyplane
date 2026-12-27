@@ -1,0 +1,27 @@
+# Frontend Guide (`STORYPLANE`)
+
+## File Map
+
+- `index.html` — Document head, Open Graph meta tags, safe-area viewport, and Google Fonts (`Archivo`, `Bebas Neue`, `Silkscreen`, `Cormorant Garamond`, `JetBrains Mono`).
+- `vite.config.ts` — Vite config with `base: './'` for portable static hosting and GitHub Pages.
+- `src/main.tsx` — React root mount wrapped in `AppErrorBoundary`.
+- `src/index.css` — Swiss Mono CSS tokens, cross-OS (iOS Safari + Android Chrome) normalized controls, and vertical top-to-bottom layout.
+- `src/types.ts` — TypeScript types for per-slot photo crop/grade state, plane settings, stickers, and text layers.
+- `src/templates/index.ts` — Dedicated pre-made templates folder (`PREMADE_TEMPLATES`, `GRADE_PRESETS`).
+- `src/presets.ts` — Built-in Gemini asset catalog, sample photos, grid layouts, and live text generator copy banks.
+- `src/canvasRenderer.ts` — HTML5 Canvas engine rendering each photo slot independently with crop aspect, zoom, pixelation, metallic color grade, custom backdrop cards, and multi-line chrome text.
+- `src/promptBuilder.ts` — Builds full-spec and compact Gemini / Nano Banana prompts from active Story state.
+- `src/components/Header.tsx` — Top taskbar with `STORYPLANE` logo, `Undo`, `Reset`, mobile `Share`, and `Save`.
+- `src/components/TopStepNav.tsx` — Primary nav bar below the taskbar (`Template`, `Photos`, `Style`, `Save`, `Layers`).
+- `src/components/TemplateThumb.tsx` — Renders scaled `194x346` previews for every pre-made template.
+- `src/components/StoryCanvas.tsx` — Interactive `9:16` preview showing the bottom-left selection badge (`PHOTO SLOT 01`..`04`) and bottom-right resize/delete controls.
+- `src/components/ControlPanel.tsx` — Below-canvas editor containing `Grade | Assets | Text` sub-tabs and step panels.
+- `src/App.tsx` — Top-level state orchestration, atomic `Undo`, per-photo grading/crop handlers, and `1080x1920` PNG/JPG export.
+- `public/assets/` — Static sticker PNGs (`stickers/`), anime mini-posters (`posters/`), and sample photos (`samples/`).
+
+## How to Tweak
+
+- **Change UI Colors**: Edit `:root` CSS variables (`--bg`, `--surface`, `--ink`, `--muted`, `--line`, `--accent`, `--accent-ink`) in `src/index.css`.
+- **Add or Edit Pre-Made Templates**: Edit `PREMADE_TEMPLATES` in `src/templates/index.ts`.
+- **Add or Edit Per-Photo Color Grade Presets**: Edit `GRADE_PRESETS` in `src/templates/index.ts`.
+- **Edit Live Text Phrases or Built-In Assets**: Modify `LIVE_TEXT_BANKS` or `BUILTIN_ASSETS` in `src/presets.ts` and drop image files into `public/assets/`.

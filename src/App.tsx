@@ -1,0 +1,712 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  buildGradedPlaneBuffer,
+  ImageCache,
+  renderFullStory,
+} from './canvasRenderer';
+import { ControlPanel, StyleSubTab } from './components/ControlPanel';
+import { Header } from './components/Header';
+import { SelectionTarget, StoryCanvas } from './components/StoryCanvas';
+import { TopStepNav, WorkbenchStep } from './components/TopStepNav';
+import {
+  GRID_LAYOUTS,
+  LIVE_TEXT_BANKS,
+  SAMPLE_PHOTOS,
+  STORY_HEIGHT,
+  STORY_WIDTH,
+} from './presets';
+import { getTemplateById, GRADE_PRESETS } from './templates';
+import {
+  BuiltinAsset,
+  GradePresetId,
+  GridLayoutId,
+  MusicWidgetConfig,
+  PhotoGradeSettings,
+  PhotoSlot,
+  PlaneSettings,
+  StickerLayer,
+  StoryProjectState,
+  TemplateId,
+  TextLayer,
+} from './types';
+
+function makeSlot(
+  src: string,
+  label: string,
+  gradePreset: GradePresetId = 'raw-clean',
+  grade?: PhotoGradeSettings
+): PhotoSlot {
+  return {
+    id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    src,
+    label,
+    zoom: 1,
+    offsetX: 0,
+    offsetY: 0,
+    rotation: 0,
+    skewX: 0,
+    skewY: 0,
+    cropRatio: 'slot',
+    gradePreset,
+    grade: grade ? { ...grade } : { ...GRADE_PRESETS[gradePreset].values },
+    visible: true,
+    locked: false,
+  };
+}
+
+function buildStateFromTemplate(templateId: TemplateId, existingPhotos?: PhotoSlot[]): StoryProjectState {
+  const tpl = getTemplateById(templateId);
+  const hasUserUpload = existingPhotos?.some((p) => p.src && !p.src.startsWith('./assets/'));
+  const photos =
+    existingPhotos && existingPhotos.length > 0 && hasUserUpload
+      ? existingPhotos
+      : [makeSlot(tpl.defaultSampleSrc, 'Sample Photo', tpl.gradePreset, tpl.photoGrade)];
+
+  return {
+    activeTemplate: tpl.id,
+    layout: tpl.layout,
+    plane: { ...tpl.plane },
+    photos,
+    stickers: tpl.stickers.map((s) => ({ ...s })),
+    texts: tpl.texts.map((t) => ({ ...t })),
+    musicWidget: { ...tpl.musicWidget },
+  };
+}
+
+export function App() {
+  const [doc, setDoc] = useState<{ present: StoryProjectState; past: StoryProjectState[] }>(() => ({
+    present: buildStateFromTemplate('template-mirror'),
+    past: [],
+  }));
+  const state = doc.present;
+  const canUndo = doc.past.length > 0;
+
+  const [activeStep, setActiveStep] = useState<WorkbenchStep>('template');
+  const [styleSubTab, setStyleSubTab] = useState<StyleSubTab>('grade');
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [selection, setSelection] = useState<SelectionTarget | null>(null);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [lineCursor, setLineCursor] = useState(0);
+
+  const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imageCacheRef = useRef<ImageCache>(new Map());
+
+  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+
+  function setState(updater: (prev: StoryProjectState) => StoryProjectState) {
+    setDoc((d) => {
+      const next = updater(d.present);
+      if (next === d.present) return d;
+      return { present: next, past: d.past };
+    });
+  }
+
+  function commitState(updater: (prev: StoryProjectState) => StoryProjectState) {
+    setDoc((d) => {
+      const next = updater(d.present);
+      if (next === d.present) return d;
+      return {
+        present: next,
+        past: [...d.past.slice(-29), d.present],
+      };
+    });
+  }
+
+  function flashStatus(msg: string) {
+    setStatusMessage(msg);
+    window.setTimeout(() => {
+      setStatusMessage((curr) => (curr === msg ? '' : curr));
+    }, 2400);
+  }
+
+  function handleUndo() {
+    if (doc.past.length === 0) return;
+    setDoc((d) => {
+      if (d.past.length === 0) return d;
+      const last = d.past[d.past.length - 1];
+      return { present: last, past: d.past.slice(0, -1) };
+    });
+    flashStatus('UNDID LAST CHANGE');
+  }
+
+  function handleApplyTemplate(templateId: TemplateId) {
+    commitState((prev) => buildStateFromTemplate(templateId, prev.photos));
+    setSelection(null);
+    flashStatus(`LOADED ${getTemplateById(templateId).name.toUpperCase()}`);
+  }
+
+  function handleReset() {
+    commitState((prev) => buildStateFromTemplate(prev.activeTemplate, prev.photos));
+    setSelection(null);
+    flashStatus('RESET TEMPLATE');
+  }
+
+  function handleUploadPhotos(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const tpl = getTemplateById(state.activeTemplate);
+    const incoming = Array.from(files)
+      .slice(0, 4)
+      .map((file) => makeSlot(URL.createObjectURL(file), file.name, tpl.gradePreset, tpl.photoGrade));
+
+    commitState((prev) => {
+      const nextPhotos = [...incoming];
+      while (nextPhotos.length < prev.photos.length && nextPhotos.length < 4) {
+        nextPhotos.push(prev.photos[nextPhotos.length]);
+      }
+      return { ...prev, photos: nextPhotos };
+    });
+    setActivePhotoIndex(0);
+    setSelection({ kind: 'photo', id: '0' });
+    flashStatus(`ADDED ${incoming.length} PHOTO${incoming.length > 1 ? 'S' : ''}`);
+  }
+
+  function handleReplaceSlotPhoto(index: number, files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    const url = URL.createObjectURL(file);
+    commitState((prev) => {
+      const nextPhotos = [...prev.photos];
+      const existing = nextPhotos[index];
+      if (existing) {
+        nextPhotos[index] = {
+          ...existing,
+          src: url,
+          label: file.name,
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0,
+          visible: true,
+        };
+      } else {
+        nextPhotos[index] = makeSlot(url, file.name);
+      }
+      return { ...prev, photos: nextPhotos };
+    });
+    flashStatus(`REPLACED SLOT 0${index + 1}`);
+  }
+
+  function handleDeleteSlotPhoto(index: number) {
+    commitState((prev) => {
+      const nextPhotos = [...prev.photos];
+      const existing = nextPhotos[index];
+      if (!existing) return prev;
+      nextPhotos[index] = { ...existing, src: '', label: 'Empty' };
+      return { ...prev, photos: nextPhotos };
+    });
+    flashStatus(`CLEARED SLOT 0${index + 1}`);
+  }
+
+  function handleApplySamplePhoto(sampleSrc: string, label: string) {
+    commitState((prev) => {
+      const slots = [...prev.photos];
+      const existing = slots[activePhotoIndex];
+      slots[activePhotoIndex] = existing
+        ? { ...existing, src: sampleSrc, label, zoom: 1, offsetX: 0, offsetY: 0, visible: true }
+        : makeSlot(sampleSrc, label);
+      return { ...prev, photos: slots };
+    });
+    flashStatus(`LOADED ${label.toUpperCase()}`);
+  }
+
+  function handleSelectLayout(layout: GridLayoutId) {
+    const meta = GRID_LAYOUTS.find((g) => g.id === layout);
+    const needed = meta ? meta.slots : 1;
+    commitState((prev) => {
+      const nextPhotos = [...prev.photos];
+      let sampleIdx = 0;
+      while (nextPhotos.length < needed) {
+        const s = SAMPLE_PHOTOS[sampleIdx % SAMPLE_PHOTOS.length];
+        nextPhotos.push(makeSlot(s.src, s.label, 'raw-clean'));
+        sampleIdx++;
+      }
+      return { ...prev, layout, photos: nextPhotos };
+    });
+    setActivePhotoIndex((idx) => Math.min(idx, needed - 1));
+  }
+
+  function handleUpdatePhotoSlot(index: number, patch: Partial<PhotoSlot>) {
+    setState((prev) => {
+      const nextPhotos = [...prev.photos];
+      const existing = nextPhotos[index] || prev.photos[0];
+      if (!existing) return prev;
+      nextPhotos[index] = { ...existing, ...patch };
+      return { ...prev, photos: nextPhotos };
+    });
+  }
+
+  // Per-photo Grade Preset: ONLY updates that specific photo slot!
+  function handleApplyPhotoGradePreset(index: number, presetId: GradePresetId) {
+    const preset = GRADE_PRESETS[presetId];
+    commitState((prev) => {
+      const nextPhotos = [...prev.photos];
+      const existing = nextPhotos[index];
+      if (!existing) return prev;
+      nextPhotos[index] = {
+        ...existing,
+        gradePreset: presetId,
+        grade: { ...preset.values },
+      };
+      return { ...prev, photos: nextPhotos };
+    });
+    flashStatus(`SLOT 0${index + 1}: ${preset.name.toUpperCase()}`);
+  }
+
+  function handleUpdatePhotoGrade(index: number, patch: Partial<PhotoGradeSettings>) {
+    setState((prev) => {
+      const nextPhotos = [...prev.photos];
+      const existing = nextPhotos[index];
+      if (!existing) return prev;
+      nextPhotos[index] = {
+        ...existing,
+        grade: { ...existing.grade, ...patch },
+      };
+      return { ...prev, photos: nextPhotos };
+    });
+  }
+
+  function handleApplyGradeToAllSlots(sourceIndex: number) {
+    const source = state.photos[sourceIndex];
+    if (!source) return;
+    commitState((prev) => ({
+      ...prev,
+      photos: prev.photos.map((slot) => ({
+        ...slot,
+        gradePreset: source.gradePreset,
+        grade: { ...source.grade },
+      })),
+    }));
+    flashStatus('APPLIED GRADE TO ALL SLOTS');
+  }
+
+  function handleUpdatePlane(patch: Partial<PlaneSettings>) {
+    setState((prev) => ({ ...prev, plane: { ...prev.plane, ...patch } }));
+  }
+
+  function handleUploadCustomBgCard(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const url = URL.createObjectURL(files[0]);
+    commitState((prev) => ({ ...prev, plane: { ...prev.plane, planeBgImage: url } }));
+    flashStatus('APPLIED CUSTOM BACKDROP CARD');
+  }
+
+  function handleAddSticker(asset: BuiltinAsset) {
+    const newSticker: StickerLayer = {
+      id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      assetId: asset.id,
+      name: asset.name,
+      src: asset.src,
+      x: 540,
+      y: asset.id === 'spotlight-top' ? 500 : 880,
+      width: asset.defaultWidth,
+      rotation: 0,
+      opacity: asset.defaultBlend === 'screen' ? 0.88 : 0.96,
+      blendMode: asset.defaultBlend,
+      pixelated: false,
+      visible: true,
+      locked: false,
+    };
+    commitState((prev) => ({ ...prev, stickers: [...prev.stickers, newSticker] }));
+    setSelection({ kind: 'sticker', id: newSticker.id });
+  }
+
+  function handleUploadCustomSticker(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    const url = URL.createObjectURL(file);
+    const newSticker: StickerLayer = {
+      id: `st-${Date.now()}`,
+      assetId: 'custom',
+      name: file.name.slice(0, 22),
+      src: url,
+      x: 540,
+      y: 960,
+      width: 420,
+      rotation: 0,
+      opacity: 1,
+      blendMode: 'source-over',
+      pixelated: false,
+      visible: true,
+      locked: false,
+    };
+    commitState((prev) => ({ ...prev, stickers: [...prev.stickers, newSticker] }));
+    setSelection({ kind: 'sticker', id: newSticker.id });
+    flashStatus('ADDED CUSTOM CARD');
+  }
+
+  function handleUpdateSticker(id: string, patch: Partial<StickerLayer>) {
+    setState((prev) => ({
+      ...prev,
+      stickers: prev.stickers.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    }));
+  }
+
+  function handleMoveStickerOrder(id: string, dir: -1 | 1) {
+    commitState((prev) => {
+      const idx = prev.stickers.findIndex((s) => s.id === id);
+      if (idx === -1) return prev;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= prev.stickers.length) return prev;
+      const next = [...prev.stickers];
+      const [item] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, item);
+      return { ...prev, stickers: next };
+    });
+  }
+
+  function handleDeleteSticker(id: string) {
+    commitState((prev) => ({
+      ...prev,
+      stickers: prev.stickers.filter((s) => s.id !== id),
+    }));
+    if (selection?.id === id) setSelection(null);
+  }
+
+  function handleAddText() {
+    const newText: TextLayer = {
+      id: `txt-${Date.now()}`,
+      text: '2026 // EDITION',
+      x: 540,
+      y: 1420,
+      fontSize: 64,
+      fontStyle: 'poster',
+      color: '#F4F4F2',
+      chromeGradient: true,
+      letterSpacing: 4,
+      rotation: 0,
+      align: 'center',
+      shadowGlow: true,
+      bgPill: false,
+      visible: true,
+      locked: false,
+    };
+    commitState((prev) => ({ ...prev, texts: [...prev.texts, newText] }));
+    setSelection({ kind: 'text', id: newText.id });
+  }
+
+  function handleUpdateText(id: string, patch: Partial<TextLayer>) {
+    setState((prev) => ({
+      ...prev,
+      texts: prev.texts.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+    }));
+  }
+
+  function handleMoveTextOrder(id: string, dir: -1 | 1) {
+    commitState((prev) => {
+      const idx = prev.texts.findIndex((t) => t.id === id);
+      if (idx === -1) return prev;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= prev.texts.length) return prev;
+      const next = [...prev.texts];
+      const [item] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, item);
+      return { ...prev, texts: next };
+    });
+  }
+
+  function handleDeleteText(id: string) {
+    commitState((prev) => ({
+      ...prev,
+      texts: prev.texts.filter((t) => t.id !== id),
+    }));
+    if (selection?.id === id) setSelection(null);
+  }
+
+  function handleUpdateMusicWidget(patch: Partial<MusicWidgetConfig>) {
+    setState((prev) => ({
+      ...prev,
+      musicWidget: { ...prev.musicWidget, ...patch },
+    }));
+  }
+
+  function handleApplyGeneratedLine(vibe: 'party' | 'lofi' | 'digicam' | 'street'): string {
+    const pool = LIVE_TEXT_BANKS[vibe];
+    const currentHeadline = state.texts[0]?.text ?? '';
+    let idx = lineCursor % pool.length;
+    if (pool[idx].headline === currentHeadline && pool.length > 1) {
+      idx = (idx + 1) % pool.length;
+    }
+    const picked = pool[idx];
+    setLineCursor(idx + 1);
+
+    commitState((prev) => {
+      const nextTexts = [...prev.texts];
+      if (nextTexts.length === 0) {
+        nextTexts.push({
+          id: `txt-${Date.now()}`,
+          text: picked.headline,
+          x: 540,
+          y: 1580,
+          fontSize: 96,
+          fontStyle: vibe === 'lofi' ? 'pixel' : vibe === 'digicam' ? 'mono' : 'poster',
+          color: '#F4F4F2',
+          chromeGradient: vibe !== 'digicam',
+          letterSpacing: 4,
+          rotation: 0,
+          align: 'center',
+          shadowGlow: true,
+          bgPill: false,
+          visible: true,
+          locked: false,
+        });
+      } else {
+        nextTexts[0] = { ...nextTexts[0], text: picked.headline };
+        if (nextTexts[1]) {
+          nextTexts[1] = { ...nextTexts[1], text: picked.sub };
+        }
+      }
+
+      const nextMusic =
+        picked.track && picked.artist
+          ? { ...prev.musicWidget, enabled: true, trackTitle: picked.track, artistName: picked.artist }
+          : prev.musicWidget;
+
+      return { ...prev, texts: nextTexts, musicWidget: nextMusic };
+    });
+
+    return picked.headline;
+  }
+
+  function handleDeleteSelected() {
+    if (!selection) return;
+    if (selection.kind === 'sticker') handleDeleteSticker(selection.id);
+    if (selection.kind === 'text') handleDeleteText(selection.id);
+    if (selection.kind === 'music') {
+      handleUpdateMusicWidget({ enabled: false });
+      setSelection(null);
+    }
+    if (selection.kind === 'photo') {
+      handleDeleteSlotPhoto(Number(selection.id) || 0);
+    }
+  }
+
+  function handleScaleSelected(delta: number) {
+    if (!selection) return;
+    if (selection.kind === 'sticker') {
+      const st = state.stickers.find((s) => s.id === selection.id);
+      if (st) {
+        handleUpdateSticker(st.id, {
+          width: Math.max(80, Math.min(1300, st.width + delta * 36)),
+        });
+      }
+    } else if (selection.kind === 'text') {
+      const t = state.texts.find((x) => x.id === selection.id);
+      if (t) {
+        handleUpdateText(t.id, {
+          fontSize: Math.max(18, Math.min(180, t.fontSize + delta * 8)),
+        });
+      }
+    } else if (selection.kind === 'music') {
+      handleUpdateMusicWidget({
+        scale: Math.max(0.65, Math.min(1.4, Number((state.musicWidget.scale + delta * 0.06).toFixed(2)))),
+      });
+    } else if (selection.kind === 'photo') {
+      const idx = Number(selection.id) || 0;
+      const slot = state.photos[idx];
+      if (slot) {
+        handleUpdatePhotoSlot(idx, {
+          zoom: Math.max(0.5, Math.min(2.8, Number((slot.zoom + delta * 0.08).toFixed(2)))),
+        });
+      }
+    }
+  }
+
+  function renderCleanExportCanvas(): HTMLCanvasElement {
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = STORY_WIDTH;
+    outCanvas.height = STORY_HEIGHT;
+    const { canvas: plane, photoBoxes } = buildGradedPlaneBuffer(
+      state.layout,
+      state.plane,
+      state.photos,
+      imageCacheRef.current,
+      1
+    );
+    renderFullStory(
+      outCanvas,
+      plane,
+      photoBoxes,
+      state.stickers,
+      state.texts,
+      state.musicWidget,
+      imageCacheRef.current,
+      null,
+      false,
+      1
+    );
+    return outCanvas;
+  }
+
+  function handleExportImage(mime: 'image/png' | 'image/jpeg') {
+    const clean = renderCleanExportCanvas();
+    const ext = mime === 'image/png' ? 'png' : 'jpg';
+    const dataUrl = clean.toDataURL(mime, 0.94);
+    const link = document.createElement('a');
+    link.download = `storyplane-${state.activeTemplate}-${Date.now()}.${ext}`;
+    link.href = dataUrl;
+    link.click();
+    flashStatus(`SAVED 1080×1920 ${ext.toUpperCase()}`);
+  }
+
+  async function handleShareStory() {
+    if (!canShare) return;
+    const clean = renderCleanExportCanvas();
+    clean.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], `storyplane-${state.activeTemplate}.png`, { type: 'image/png' });
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'STORYPLANE 9:16 Export',
+          });
+        } else {
+          handleExportImage('image/png');
+        }
+      } catch {
+        // User cancelled share sheet
+      }
+    }, 'image/png');
+  }
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+          e.preventDefault();
+          handleUndo();
+          return;
+        }
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!selection) return;
+
+      const step = e.shiftKey ? 20 : 4;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        handleDeleteSelected();
+        return;
+      }
+
+      let dx = 0;
+      let dy = 0;
+      if (e.key === 'ArrowLeft') dx = -step;
+      else if (e.key === 'ArrowRight') dx = step;
+      else if (e.key === 'ArrowUp') dy = -step;
+      else if (e.key === 'ArrowDown') dy = step;
+      else return;
+
+      e.preventDefault();
+      if (selection.kind === 'sticker') {
+        const st = state.stickers.find((s) => s.id === selection.id);
+        if (st) handleUpdateSticker(st.id, { x: st.x + dx, y: st.y + dy });
+      } else if (selection.kind === 'text') {
+        const txt = state.texts.find((t) => t.id === selection.id);
+        if (txt) handleUpdateText(txt.id, { x: txt.x + dx, y: txt.y + dy });
+      } else if (selection.kind === 'music') {
+        handleUpdateMusicWidget({
+          x: state.musicWidget.x + dx,
+          y: state.musicWidget.y + dy,
+        });
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  return (
+    <div className="app-shell">
+      <Header
+        onUndo={handleUndo}
+        canUndo={canUndo}
+        onReset={handleReset}
+        onGoToSave={() => setActiveStep('save')}
+        onShareStory={handleShareStory}
+        canShare={canShare}
+      />
+
+      <TopStepNav activeStep={activeStep} onChangeStep={setActiveStep} />
+
+      <main className="studio-vertical">
+        <StoryCanvas
+          state={state}
+          activePhotoIndex={activePhotoIndex}
+          selection={selection}
+          onSelect={(sel) => {
+            setSelection(sel);
+            if (!sel) return;
+            if (sel.kind === 'photo') {
+              setActivePhotoIndex(Number(sel.id) || 0);
+              if (activeStep !== 'layers' && (sel.isTap || activeStep !== 'photos')) {
+                setStyleSubTab('grade');
+                setActiveStep('style');
+              }
+            } else if (sel.kind === 'sticker' || sel.kind === 'music') {
+              if (activeStep !== 'layers') {
+                setStyleSubTab('assets');
+                setActiveStep('style');
+              }
+            } else if (sel.kind === 'text') {
+              if (activeStep !== 'layers') {
+                setStyleSubTab('text');
+                setActiveStep('style');
+              }
+            }
+          }}
+          onMoveSticker={(id, x, y) => handleUpdateSticker(id, { x, y })}
+          onMoveText={(id, x, y) => handleUpdateText(id, { x, y })}
+          onMoveMusic={(x, y) => handleUpdateMusicWidget({ x, y })}
+          onPanPhoto={(idx, offsetX, offsetY) => handleUpdatePhotoSlot(idx, { offsetX, offsetY })}
+          onDeleteSelected={handleDeleteSelected}
+          onScaleSelected={handleScaleSelected}
+          exportCanvasRef={exportCanvasRef}
+          imageCacheRef={imageCacheRef}
+          statusMessage={statusMessage}
+        />
+
+        <ControlPanel
+          activeStep={activeStep}
+          onChangeStep={setActiveStep}
+          styleSubTab={styleSubTab}
+          onChangeStyleSubTab={setStyleSubTab}
+          state={state}
+          activePhotoIndex={activePhotoIndex}
+          onSelectPhotoIndex={setActivePhotoIndex}
+          selection={selection}
+          onSelect={setSelection}
+          onApplyTemplate={handleApplyTemplate}
+          onUploadPhotos={handleUploadPhotos}
+          onReplaceSlotPhoto={handleReplaceSlotPhoto}
+          onDeleteSlotPhoto={handleDeleteSlotPhoto}
+          onApplySamplePhoto={handleApplySamplePhoto}
+          onSelectLayout={handleSelectLayout}
+          onUpdatePhotoSlot={handleUpdatePhotoSlot}
+          onApplyPhotoGradePreset={handleApplyPhotoGradePreset}
+          onUpdatePhotoGrade={handleUpdatePhotoGrade}
+          onApplyGradeToAllSlots={handleApplyGradeToAllSlots}
+          onUpdatePlane={handleUpdatePlane}
+          onUploadCustomBgCard={handleUploadCustomBgCard}
+          onAddSticker={handleAddSticker}
+          onUploadCustomSticker={handleUploadCustomSticker}
+          onUpdateSticker={handleUpdateSticker}
+          onMoveStickerOrder={handleMoveStickerOrder}
+          onDeleteSticker={handleDeleteSticker}
+          onAddText={handleAddText}
+          onUpdateText={handleUpdateText}
+          onMoveTextOrder={handleMoveTextOrder}
+          onDeleteText={handleDeleteText}
+          onUpdateMusicWidget={handleUpdateMusicWidget}
+          onApplyGeneratedLine={handleApplyGeneratedLine}
+          onExportPng={() => handleExportImage('image/png')}
+          onExportJpg={() => handleExportImage('image/jpeg')}
+          onShareStory={handleShareStory}
+          canShare={canShare}
+          imageCacheRef={imageCacheRef}
+        />
+      </main>
+    </div>
+  );
+}
+
+export default App;

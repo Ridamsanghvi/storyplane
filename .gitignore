@@ -1,0 +1,57 @@
+# Credentials, Secrets & Keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.pkcs12
+id_rsa*
+id_ecdsa*
+id_ed25519*
+credentials*
+secrets*
+*token*
+*secret*
+
+# Local & Environment Databases
+*.sqlite
+*.sqlite3
+*.db
+*.rdb
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Dependencies & Virtual Environments
+node_modules/
+vendor/
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+
+# Build Outputs & Cache
+dist/
+build/
+out/
+target/
+.next/
+.nuxt/
+.cache/
+.turbo/
+*.tsbuildinfo
+
+# OS & Editor Metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
