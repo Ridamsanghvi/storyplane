@@ -7,13 +7,8 @@
 - `src/main.tsx` — React root mount wrapped in `AppErrorBoundary`.
 - `src/index.css` — Swiss Mono CSS tokens, cross-OS (iOS Safari + Android Chrome) normalized controls, and vertical top-to-bottom layout.
 - `src/types.ts` — TypeScript types for per-slot photo crop/grade state, plane settings, stickers, and text layers.
-- `src/templates/index.ts` — Dedicated pre-made templates folder (`PREMADE_TEMPLATES`, `GRADE_PRESETS`), including Minimal Pure/Split, Denim & Pink, 2026 Top Player, Scenery, Frames Only, and Ad Promo templates.
-- `src/presets.ts` — Ordered built-in Asset Store (`Y2K`, `Lights`, `Spotify`, `Denim & Pink`, `2026`, `Minimal`, `Posters`), `getCanvasDimensions` (`9:16`, `4:5`, `1:1`), sample photos, cards, and grid layouts.
-- `src/pfpTypes.ts` — Types for Circle + Semicircle PFP layers, silhouettes, and add-on items.
-- `src/pfpAddonCatalog.ts` — Curated PFP add-ons (caps, cat ears, pixel shades, halo, tower, blush kitten) plus searchable 21,000+ Iconify illustrated packs (`fluent-emoji`, `noto`, `openmoji`, `twemoji`, `game-icons`).
-- `src/pfpRenderer.ts` — 1080×1080 Circle + Semicircle PFP Canvas renderer supporting custom photo backgrounds, color tinting, layer flipping, and transparent Circle PNG export.
-- `src/components/HomePage.tsx` — Minimal 3-mode selector (`Story // Post`, `PFP Maker`, `Advertisement Story // Post`).
-- `src/components/PfpStudio.tsx` — Mobile-first PFP Maker workbench with drag-to-place add-ons, in-app color swatches, archive search, and keyboard stickers.
+- `src/templates/index.ts` — Dedicated pre-made templates folder (`PREMADE_TEMPLATES`, `GRADE_PRESETS`), including Minimal Pure/Split, Denim & Pink, 2026 Top Player, and Y2K presets.
+- `src/presets.ts` — Ordered built-in Asset Store (`Y2K`, `Lights`, `Spotify`, `Denim & Pink`, `2026`, `Minimal`, `Posters`), sample photos, cards, and grid layouts.
 - `src/textGenerator.ts` — Combinatorial generator producing 5,700+ unique non-repeating Story copy combinations across 4 vibes.
 - `src/canvasRenderer.ts` — HTML5 Canvas engine rendering each photo slot independently (`renderFullStory`), cached asset recoloring (`tintColor`), plus enlarged single-photo rendering (`renderSoloPhotoGradeCanvas`) for Solo Color Grade mode.
 - `src/components/InAppColorPicker.tsx` — In-app swatch and HSL color mixer for assets and text without native OS pop-ups.

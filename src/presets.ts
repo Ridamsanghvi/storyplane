@@ -1,31 +1,10 @@
 import { resolveAssetUrl } from './assetManifest';
-import { BuiltinAsset, CanvasRatioId, GridLayoutId } from './types';
+import { BuiltinAsset, GridLayoutId } from './types';
 
 export const STORY_WIDTH = 1080;
 export const STORY_HEIGHT = 1920;
 
-export function getCanvasDimensions(ratio: CanvasRatioId): {
-  width: number;
-  height: number;
-  label: string;
-} {
-  switch (ratio) {
-    case '4:5':
-      return { width: 1080, height: 1350, label: '4:5 // 1080×1350' };
-    case '1:1':
-      return { width: 1080, height: 1080, label: '1:1 // 1080×1080' };
-    case '9:16':
-    default:
-      return { width: 1080, height: 1920, label: '9:16 // 1080×1920' };
-  }
-}
-
 export const BUILTIN_CARDS = [
-  {
-    id: 'card-great-wave',
-    name: 'Great Wave 1831',
-    src: resolveAssetUrl('assets/cards/great-wave-1831.jpg'),
-  },
   {
     id: 'card-denim-jeans',
     name: 'Denim Jeans',
@@ -573,11 +552,6 @@ export const SAMPLE_PHOTOS = [
     id: 'sample-scenery-coast',
     label: 'Coastal Horizon',
     src: resolveAssetUrl('assets/samples/scenery-coast.jpg'),
-  },
-  {
-    id: 'sample-great-wave',
-    label: 'Great Wave 1831',
-    src: resolveAssetUrl('assets/cards/great-wave-1831.jpg'),
   },
 ];
 

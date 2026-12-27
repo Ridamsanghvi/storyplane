@@ -5,7 +5,6 @@ import {
   loadImageCached,
   renderFullStory,
 } from '../canvasRenderer';
-import { getCanvasDimensions } from '../presets';
 import { PhotoSlot, StoryTemplate } from '../types';
 
 interface TemplateThumbProps {
@@ -17,7 +16,6 @@ const THUMB_SCALE = 0.18;
 
 export function TemplateThumb({ template, imageCacheRef }: TemplateThumbProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const dims = getCanvasDimensions(template.defaultRatio || '9:16');
 
   useEffect(() => {
     let cancelled = false;
@@ -54,8 +52,7 @@ export function TemplateThumb({ template, imageCacheRef }: TemplateThumbProps) {
           template.plane,
           [sampleSlot],
           imageCacheRef.current,
-          THUMB_SCALE,
-          dims.height
+          THUMB_SCALE
         );
 
         renderFullStory(
@@ -68,8 +65,7 @@ export function TemplateThumb({ template, imageCacheRef }: TemplateThumbProps) {
           imageCacheRef.current,
           null,
           false,
-          THUMB_SCALE,
-          dims.height
+          THUMB_SCALE
         );
       };
 
@@ -79,14 +75,7 @@ export function TemplateThumb({ template, imageCacheRef }: TemplateThumbProps) {
     return () => {
       cancelled = true;
     };
-  }, [template, imageCacheRef, dims.height]);
+  }, [template, imageCacheRef]);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      width={Math.round(dims.width * THUMB_SCALE)}
-      height={Math.round(dims.height * THUMB_SCALE)}
-      aria-hidden="true"
-    />
-  );
+  return <canvas ref={canvasRef} width={194} height={346} aria-hidden="true" />;
 }

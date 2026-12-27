@@ -1,4 +1,3 @@
-import { BuiltinPfpAddon } from './pfpTypes';
 import { BuiltinAsset } from './types';
 
 const DEFAULT_CDN_BASE = 'https://cdn.jsdelivr.net/gh/Ridamsanghvi/storyplane-assets@main';
@@ -24,7 +23,6 @@ export interface ResolvedAssetCatalog {
   cards: CardAsset[];
   samples: SamplePhotoAsset[];
   assets: BuiltinAsset[];
-  pfpAddons?: BuiltinPfpAddon[];
   version?: string;
 }
 
@@ -59,23 +57,11 @@ interface RawManifestItem {
   description?: string;
 }
 
-interface RawPfpAddon {
-  id: string;
-  name?: string;
-  group?: BuiltinPfpAddon['group'];
-  path?: string;
-  src?: string;
-  defaultX?: number;
-  defaultY?: number;
-  defaultWidth?: number;
-}
-
 interface RawManifestJson {
   version?: string;
   cards?: RawManifestItem[];
   samples?: RawManifestItem[];
   assets?: RawManifestItem[];
-  pfpAddons?: RawPfpAddon[];
 }
 
 export async function fetchRemoteAssetCatalog(
@@ -115,24 +101,11 @@ export async function fetchRemoteAssetCatalog(
         description: a.description || '',
       }));
 
-    const remotePfpAddons: BuiltinPfpAddon[] = (raw.pfpAddons || [])
-      .filter((p) => p.id && (p.path || p.src))
-      .map((p) => ({
-        id: p.id,
-        name: p.name || p.id,
-        group: p.group || 'caps',
-        src: resolveAssetUrl(p.path || p.src || ''),
-        defaultX: p.defaultX ?? 540,
-        defaultY: p.defaultY ?? 260,
-        defaultWidth: p.defaultWidth ?? 340,
-      }));
-
     return {
       version: raw.version,
       cards: remoteCards.length ? remoteCards : fallback.cards,
       samples: remoteSamples.length ? remoteSamples : fallback.samples,
       assets: remoteAssets.length ? remoteAssets : fallback.assets,
-      pfpAddons: remotePfpAddons.length ? remotePfpAddons : fallback.pfpAddons,
     };
   } catch {
     return null;

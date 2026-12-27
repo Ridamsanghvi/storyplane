@@ -17,7 +17,7 @@ import {
   loadImageCached,
   renderFullStory,
 } from '../canvasRenderer';
-import { getCanvasDimensions, STORY_WIDTH } from '../presets';
+import { STORY_HEIGHT, STORY_WIDTH } from '../presets';
 import { StoryProjectState } from '../types';
 
 const PREVIEW_SCALE = 0.5;
@@ -137,20 +137,16 @@ export function StoryCanvas({
     }
   }, []);
 
-  const dims = getCanvasDimensions(state.canvasRatio || '9:16');
-  const canvasHeight = dims.height;
-
   const { canvas: gradedBuffer, photoBoxes } = useMemo(() => {
     return buildGradedPlaneBuffer(
       state.layout,
       state.plane,
       state.photos,
       imageCacheRef.current,
-      PREVIEW_SCALE,
-      canvasHeight
+      PREVIEW_SCALE
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.layout, state.plane, state.photos, canvasHeight, assetsLoadedTick, imageCacheRef]);
+  }, [state.layout, state.plane, state.photos, assetsLoadedTick, imageCacheRef]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -167,8 +163,7 @@ export function StoryCanvas({
       imageCacheRef.current,
       selection ? selection.id : null,
       true,
-      PREVIEW_SCALE,
-      canvasHeight
+      PREVIEW_SCALE
     );
   }, [
     gradedBuffer,
@@ -178,7 +173,6 @@ export function StoryCanvas({
     state.texts,
     state.musicWidget,
     selection,
-    canvasHeight,
     assetsLoadedTick,
     exportCanvasRef,
     imageCacheRef,
@@ -196,7 +190,7 @@ export function StoryCanvas({
     if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * STORY_WIDTH;
-    const y = ((clientY - rect.top) / rect.height) * canvasHeight;
+    const y = ((clientY - rect.top) / rect.height) * STORY_HEIGHT;
     return { x, y };
   }
 
@@ -393,7 +387,7 @@ export function StoryCanvas({
       onPanPhoto(
         drag.photoIdx,
         Math.max(-0.75, Math.min(0.75, drag.origX + dx / STORY_WIDTH)),
-        Math.max(-0.75, Math.min(0.75, drag.origY + dy / canvasHeight))
+        Math.max(-0.75, Math.min(0.75, drag.origY + dy / STORY_HEIGHT))
       );
     }
   }
@@ -476,8 +470,7 @@ export function StoryCanvas({
           ref={canvasRef}
           className={`story-canvas ${dragging ? 'dragging' : ''}`}
           width={Math.round(STORY_WIDTH * PREVIEW_SCALE)}
-          height={Math.round(canvasHeight * PREVIEW_SCALE)}
-          style={{ aspectRatio: `${STORY_WIDTH} / ${canvasHeight}` }}
+          height={Math.round(STORY_HEIGHT * PREVIEW_SCALE)}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
