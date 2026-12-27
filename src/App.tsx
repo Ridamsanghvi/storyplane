@@ -9,11 +9,18 @@ import { Header } from './components/Header';
 import { SelectionTarget, StoryCanvas } from './components/StoryCanvas';
 import { TopStepNav, WorkbenchStep } from './components/TopStepNav';
 import {
+  BUILTIN_ASSETS,
+  BUILTIN_CARDS,
   GRID_LAYOUTS,
   SAMPLE_PHOTOS,
   STORY_HEIGHT,
   STORY_WIDTH,
 } from './presets';
+import {
+  fetchRemoteAssetCatalog,
+  isUserUploadedUrl,
+  ResolvedAssetCatalog,
+} from './assetManifest';
 import { getTemplateById, GRADE_PRESETS } from './templates';
 import { CopyVibeId, generateUniqueStoryCopy } from './textGenerator';
 import {
@@ -59,7 +66,7 @@ function makeSlot(
 
 function buildStateFromTemplate(templateId: TemplateId, existingPhotos?: PhotoSlot[]): StoryProjectState {
   const tpl = getTemplateById(templateId);
-  const hasUserUpload = existingPhotos?.some((p) => p.src && !p.src.startsWith('./assets/'));
+  const hasUserUpload = existingPhotos?.some((p) => isUserUploadedUrl(p.src));
   const photos =
     existingPhotos && existingPhotos.length > 0 && hasUserUpload
       ? existingPhotos
@@ -90,11 +97,32 @@ export function App() {
   const [soloGradeIndex, setSoloGradeIndex] = useState<number | null>(null);
   const [selection, setSelection] = useState<SelectionTarget | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
+  const [catalog, setCatalog] = useState<ResolvedAssetCatalog>(() => ({
+    cards: BUILTIN_CARDS,
+    samples: SAMPLE_PHOTOS,
+    assets: BUILTIN_ASSETS,
+  }));
   const [lineCursor, setLineCursor] = useState(0);
   const seenLinesRef = useRef<Set<string>>(new Set());
 
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageCacheRef = useRef<ImageCache>(new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchRemoteAssetCatalog({
+      cards: BUILTIN_CARDS,
+      samples: SAMPLE_PHOTOS,
+      assets: BUILTIN_ASSETS,
+    }).then((remote) => {
+      if (!cancelled && remote) {
+        setCatalog(remote);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
@@ -877,6 +905,7 @@ export function App() {
           onExportJpg={() => handleExportImage('image/jpeg')}
           onShareStory={handleShareStory}
           canShare={canShare}
+          catalog={catalog}
           imageCacheRef={imageCacheRef}
         />
       </main>

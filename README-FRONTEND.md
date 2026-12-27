@@ -20,11 +20,12 @@
 - `src/components/StoryCanvas.tsx` — Interactive `9:16` preview supporting overlay-priority touch halo dragging, double-tap photo crop cycling (`Auto` -> `1:1` -> `4:5` -> `3:4` -> `16:9`), 450ms tap-and-hold layer lock / Solo Color Grade actions, and the bottom-left selection badge (`PHOTO SLOT 01`..`04`).
 - `src/components/ControlPanel.tsx` — Below-canvas editor containing `Grade | Assets | Text` sub-tabs and step panels.
 - `src/App.tsx` — Top-level state orchestration, atomic `Undo`, per-photo grading/crop handlers, and `1080x1920` PNG/JPG export.
-- `public/assets/` — Static sticker PNGs (`stickers/`), graphic posters & frames (`posters/`), custom card backdrops (`cards/`), and sample photos (`samples/`).
+- `src/assetManifest.ts` — Resolves CDN image URLs and dynamically fetches `manifest.json` from [storyplane-assets](https://github.com/Ridamsanghvi/storyplane-assets) over jsDelivr.
 
 ## How to Tweak
 
 - **Change UI Colors**: Edit `:root` CSS variables (`--bg`, `--surface`, `--ink`, `--muted`, `--line`, `--accent`, `--accent-ink`) in `src/index.css`.
 - **Add or Edit Pre-Made Templates**: Edit `PREMADE_TEMPLATES` in `src/templates/index.ts`.
 - **Add or Edit Per-Photo Color Grade Presets**: Edit `GRADE_PRESETS` in `src/templates/index.ts`.
-- **Edit Live Text Phrases or Built-In Assets**: Modify `LIVE_TEXT_BANKS` or `BUILTIN_ASSETS` in `src/presets.ts` and drop image files into `public/assets/`.
+- **Add or Edit Assets**: Upload images and update `manifest.json` in `Ridamsanghvi/storyplane-assets` (auto-loaded at runtime via jsDelivr without rebuilding this app).
+- **Edit Live Text Phrases**: Modify `VIBE_AXES` in `src/textGenerator.ts`.

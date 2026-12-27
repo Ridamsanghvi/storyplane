@@ -19,8 +19,9 @@ import {
   Upload,
   Wand2,
 } from 'lucide-react';
+import { downloadAssetUrl, ResolvedAssetCatalog } from '../assetManifest';
 import { ImageCache } from '../canvasRenderer';
-import { BUILTIN_ASSETS, BUILTIN_CARDS, GRID_LAYOUTS, SAMPLE_PHOTOS } from '../presets';
+import { GRID_LAYOUTS } from '../presets';
 import { buildGeminiNanoBananaPrompt } from '../promptBuilder';
 import { GRADE_PRESETS, PREMADE_TEMPLATES } from '../templates';
 import { CopyVibeId, getTotalUniqueTextPoolCount, getVibePoolCount } from '../textGenerator';
@@ -90,6 +91,7 @@ interface ControlPanelProps {
   onExportJpg: () => void;
   onShareStory: () => void;
   canShare: boolean;
+  catalog: ResolvedAssetCatalog;
   imageCacheRef: React.MutableRefObject<ImageCache>;
 }
 
@@ -136,6 +138,7 @@ export function ControlPanel({
   onExportJpg,
   onShareStory,
   canShare,
+  catalog,
   imageCacheRef,
 }: ControlPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -348,14 +351,14 @@ export function ControlPanel({
                 <span className="section-note">Or tap a test image for Slot 0{activePhotoIndex + 1}</span>
               </div>
               <div className="sample-grid">
-                {SAMPLE_PHOTOS.map((s) => (
+                {catalog.samples.map((s) => (
                   <button
                     key={s.id}
                     type="button"
                     className="sample-card"
                     onClick={() => onApplySamplePhoto(s.src, s.label)}
                   >
-                    <img src={s.src} alt={s.label} loading="lazy" />
+                    <img src={s.src} alt={s.label} crossOrigin="anonymous" loading="lazy" />
                     <span>{s.label}</span>
                   </button>
                 ))}
@@ -415,7 +418,7 @@ export function ControlPanel({
                 }}
               />
               <div className="sample-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                {BUILTIN_CARDS.map((card) => (
+                {catalog.cards.map((card) => (
                   <button
                     key={card.id}
                     type="button"
@@ -427,7 +430,7 @@ export function ControlPanel({
                     }
                     onClick={() => onUpdatePlane({ planeBgImage: card.src })}
                   >
-                    <img src={card.src} alt={card.name} loading="lazy" />
+                    <img src={card.src} alt={card.name} crossOrigin="anonymous" loading="lazy" />
                     <span>{card.name}</span>
                   </button>
                 ))}
@@ -852,17 +855,23 @@ export function ControlPanel({
                 <IconifyStickerBrowser onAddSvgSticker={onAddRemoteSticker} />
               ) : (
                 <div className="sticker-catalog">
-                  {BUILTIN_ASSETS.filter(
+                  {catalog.assets.filter(
                     (a) => assetFilter === 'all' || a.category === assetFilter
                   ).map((asset) => (
                     <div key={asset.id} className="sticker-tile">
                       <a
                         className="sticker-dl"
                         href={asset.src}
-                        download={`${asset.id}.${asset.src.endsWith('.png') ? 'png' : 'jpg'}`}
                         title={`Download ${asset.name}`}
                         aria-label={`Download ${asset.name}`}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          downloadAssetUrl(
+                            asset.src,
+                            `${asset.id}.${asset.src.endsWith('.png') ? 'png' : 'jpg'}`
+                          );
+                        }}
                       >
                         <Download size={12} />
                       </a>
@@ -882,7 +891,7 @@ export function ControlPanel({
                         title={asset.description}
                       >
                         <div className="sticker-thumb">
-                          <img src={asset.src} alt={asset.name} loading="lazy" />
+                          <img src={asset.src} alt={asset.name} crossOrigin="anonymous" loading="lazy" />
                         </div>
                         <span>+ {asset.name}</span>
                       </button>

@@ -16,6 +16,18 @@ cd storyplane
 npm install
 ```
 
+## Environment Variables
+
+Copy the template configuration file if pointing at a custom CDN asset mirror:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Description | Default / Example | Required |
+| :--- | :--- | :--- | :--- |
+| `VITE_ASSET_CDN_BASE` | Public jsDelivr CDN root serving `manifest.json` and images | `https://cdn.jsdelivr.net/gh/Ridamsanghvi/storyplane-assets@main` | `No` |
+
 ## Usage
 
 ```bash
