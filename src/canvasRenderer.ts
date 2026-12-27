@@ -946,42 +946,40 @@ export function renderFullStory(
 }
 
 /**
- * Renders ONLY a single enlarged photo (no frame, no stickers, no text, no other slots)
+ * Renders ONLY the single active photo fitted tightly to its own natural aspect ratio
+ * (no letterbox wasted bars, no frame, no stickers, no text, no other slots)
  * for full-focus Solo Color Grading.
  */
 export function renderSoloPhotoGradeCanvas(
   targetCanvas: HTMLCanvasElement,
   slot: PhotoSlot | undefined,
   cache: ImageCache,
-  renderScale = 0.5
+  rawPreview = false
 ): void {
-  const W = Math.max(90, Math.round(STORY_WIDTH * renderScale));
-  const H = Math.max(160, Math.round(STORY_HEIGHT * renderScale));
-  targetCanvas.width = W;
-  targetCanvas.height = H;
-
   const ctx = targetCanvas.getContext('2d')!;
-  ctx.fillStyle = '#0c0c0e';
-  ctx.fillRect(0, 0, W, H);
-
   if (!slot || !slot.src) {
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    targetCanvas.width = 540;
+    targetCanvas.height = 720;
+    ctx.fillStyle = '#141418';
+    ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
     ctx.font = '600 18px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('NO PHOTO IN SLOT', W / 2, H / 2);
+    ctx.fillText('NO PHOTO IN SLOT', targetCanvas.width / 2, targetCanvas.height / 2);
     return;
   }
 
   const img = cache.get(slot.src);
   if (!img || !img.complete || img.naturalWidth === 0) return;
 
-  // Enlarge photo to fill 92% of the canvas width/height while preserving its exact aspect ratio
-  const maxW = STORY_WIDTH * 0.94;
-  const maxH = STORY_HEIGHT * 0.94;
-  const fit = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
-  const dispW = img.naturalWidth * fit;
-  const dispH = img.naturalHeight * fit;
+  const maxSide = 920;
+  const fit = Math.min(maxSide / img.naturalWidth, maxSide / img.naturalHeight, 1);
+  const w = Math.max(90, Math.round(img.naturalWidth * fit));
+  const h = Math.max(90, Math.round(img.naturalHeight * fit));
+
+  targetCanvas.width = w;
+  targetCanvas.height = h;
 
   const soloSlot: PhotoSlot = {
     ...slot,
@@ -991,10 +989,22 @@ export function renderSoloPhotoGradeCanvas(
     rotation: 0,
     skewX: 0,
     skewY: 0,
+    grade: rawPreview
+      ? {
+          pixelSize: 1,
+          metallicContrast: 0,
+          chromeTint: 0,
+          shadowLift: 0,
+          saturation: 0,
+          grain: 0,
+          halation: 0,
+          scanlines: false,
+          vignette: 0,
+        }
+      : slot.grade,
   };
 
-  const graded = buildSingleGradedSlotCanvas(img, soloSlot, dispW, dispH, renderScale);
-  const dw = dispW * renderScale;
-  const dh = dispH * renderScale;
-  ctx.drawImage(graded, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  const graded = buildSingleGradedSlotCanvas(img, soloSlot, w, h, 1);
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(graded, 0, 0, w, h);
 }

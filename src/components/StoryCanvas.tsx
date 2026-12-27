@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check,
   Lock,
   Maximize2,
   Minimize2,
@@ -17,7 +16,6 @@ import {
   ImageCache,
   loadImageCached,
   renderFullStory,
-  renderSoloPhotoGradeCanvas,
 } from '../canvasRenderer';
 import { STORY_HEIGHT, STORY_WIDTH } from '../presets';
 import { StoryProjectState } from '../types';
@@ -42,9 +40,7 @@ interface StoryCanvasProps {
   state: StoryProjectState;
   activePhotoIndex: number;
   selection: SelectionTarget | null;
-  soloGradeIndex: number | null;
   onEnterSoloGrade: (photoIdx: number) => void;
-  onExitSoloGrade: () => void;
   onSelect: (sel: SelectionTarget | null) => void;
   onMoveSticker: (id: string, x: number, y: number) => void;
   onMoveText: (id: string, x: number, y: number) => void;
@@ -64,9 +60,7 @@ export function StoryCanvas({
   state,
   activePhotoIndex,
   selection,
-  soloGradeIndex,
   onEnterSoloGrade,
-  onExitSoloGrade,
   onSelect,
   onMoveSticker,
   onMoveText,
@@ -159,16 +153,6 @@ export function StoryCanvas({
     if (!canvas) return;
     exportCanvasRef.current = canvas;
 
-    if (soloGradeIndex !== null) {
-      renderSoloPhotoGradeCanvas(
-        canvas,
-        state.photos[soloGradeIndex],
-        imageCacheRef.current,
-        PREVIEW_SCALE
-      );
-      return;
-    }
-
     hitBoxesRef.current = renderFullStory(
       canvas,
       gradedBuffer,
@@ -182,7 +166,6 @@ export function StoryCanvas({
       PREVIEW_SCALE
     );
   }, [
-    soloGradeIndex,
     gradedBuffer,
     photoBoxes,
     state.photos,
@@ -274,7 +257,6 @@ export function StoryCanvas({
   }
 
   function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
-    if (soloGradeIndex !== null) return;
     setHoldMenu(null);
     clearHoldTimer();
 
@@ -459,23 +441,19 @@ export function StoryCanvas({
             ? state.musicWidget.locked
             : false;
 
-  const leftLabel =
-    soloGradeIndex !== null
-      ? `SOLO GRADE // SLOT 0${soloGradeIndex + 1}`
-      : statusMessage
-        ? statusMessage
-        : selection?.kind === 'photo'
-          ? `PHOTO SLOT 0${Number(selection.id) + 1}${selectedPhotoSlot?.locked ? ' [LOCKED]' : ''}`
-          : selection?.kind === 'sticker'
-            ? `ASSET: ${state.stickers.find((s) => s.id === selection.id)?.name ?? 'STICKER'}`
-            : selection?.kind === 'text'
-              ? `TEXT LAYER`
-              : selection?.kind === 'music'
-                ? `AUDIO CARD`
-                : `PHOTO SLOT 0${activePhotoIndex + 1}`;
+  const leftLabel = statusMessage
+    ? statusMessage
+    : selection?.kind === 'photo'
+      ? `PHOTO SLOT 0${Number(selection.id) + 1}${selectedPhotoSlot?.locked ? ' [LOCKED]' : ''}`
+      : selection?.kind === 'sticker'
+        ? `ASSET: ${state.stickers.find((s) => s.id === selection.id)?.name ?? 'STICKER'}`
+        : selection?.kind === 'text'
+          ? `TEXT LAYER`
+          : selection?.kind === 'music'
+            ? `AUDIO CARD`
+            : `PHOTO SLOT 0${activePhotoIndex + 1}`;
 
   const canModify =
-    soloGradeIndex === null &&
     selection &&
     (selection.kind === 'sticker' ||
       selection.kind === 'text' ||
@@ -484,25 +462,10 @@ export function StoryCanvas({
 
   return (
     <section
-      className={`stage-pane ${expanded || soloGradeIndex !== null ? 'expanded' : ''}`}
+      className={`stage-pane ${expanded ? 'expanded' : ''}`}
       aria-label="Live Story Canvas"
     >
       <div className={`canvas-frame-wrap ${isLoadingAssets ? 'skeleton-pulse' : ''}`}>
-        {soloGradeIndex !== null && (
-          <div className="solo-banner">
-            <span>SOLO GRADE // SLOT 0{soloGradeIndex + 1}</span>
-            <button
-              type="button"
-              className="btn btn-accent"
-              style={{ minHeight: '30px', padding: '0 12px', fontSize: '11px' }}
-              onClick={onExitSoloGrade}
-            >
-              <Check size={13} />
-              <span>Done</span>
-            </button>
-          </div>
-        )}
-
         <canvas
           ref={canvasRef}
           className={`story-canvas ${dragging ? 'dragging' : ''}`}
@@ -514,7 +477,7 @@ export function StoryCanvas({
           onPointerCancel={handlePointerUp}
         />
 
-        {holdMenu && soloGradeIndex === null && (
+        {holdMenu && (
           <div className="hold-menu" role="dialog" aria-label="Layer quick actions">
             <button
               type="button"
@@ -572,80 +535,71 @@ export function StoryCanvas({
         <span className="stage-badge">{isLoadingAssets ? 'LOADING...' : leftLabel}</span>
 
         <div className="stage-actions">
-          {soloGradeIndex !== null ? (
-            <button type="button" className="btn btn-accent btn-pill" onClick={onExitSoloGrade}>
-              <Check size={13} />
-              <span>Done</span>
+          {selection && (
+            <button
+              type="button"
+              className={`btn btn-pill ${isSelectedLocked ? 'active' : ''}`}
+              onClick={() => onToggleLockTarget(selection.kind, selection.id)}
+              title={isSelectedLocked ? 'Unlock layer' : 'Lock layer in place'}
+              aria-label={isSelectedLocked ? 'Unlock layer' : 'Lock layer'}
+            >
+              {isSelectedLocked ? <Lock size={13} /> : <Unlock size={13} />}
             </button>
-          ) : (
+          )}
+
+          {(selection?.kind === 'photo' || !selection) && (
+            <button
+              type="button"
+              className="btn btn-pill"
+              onClick={() => onEnterSoloGrade(activePhotoIndex)}
+              title="Enlarge only this photo for Color Grading"
+            >
+              <Sliders size={13} />
+              <span>Solo Grade</span>
+            </button>
+          )}
+
+          {canModify && !isSelectedLocked && (
             <>
-              {selection && (
-                <button
-                  type="button"
-                  className={`btn btn-pill ${isSelectedLocked ? 'active' : ''}`}
-                  onClick={() => onToggleLockTarget(selection.kind, selection.id)}
-                  title={isSelectedLocked ? 'Unlock layer' : 'Lock layer in place'}
-                  aria-label={isSelectedLocked ? 'Unlock layer' : 'Lock layer'}
-                >
-                  {isSelectedLocked ? <Lock size={13} /> : <Unlock size={13} />}
-                </button>
-              )}
-
-              {(selection?.kind === 'photo' || !selection) && (
-                <button
-                  type="button"
-                  className="btn btn-pill"
-                  onClick={() => onEnterSoloGrade(activePhotoIndex)}
-                  title="Enlarge only this photo for Color Grading"
-                >
-                  <Sliders size={13} />
-                  <span>Solo Grade</span>
-                </button>
-              )}
-
-              {canModify && !isSelectedLocked && (
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-pill"
-                    onClick={() => onScaleSelected(-1)}
-                    aria-label="Smaller"
-                    title="Resize smaller"
-                  >
-                    <ZoomOut size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-pill"
-                    onClick={() => onScaleSelected(1)}
-                    aria-label="Larger"
-                    title="Resize larger"
-                  >
-                    <ZoomIn size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-pill"
-                    onClick={onDeleteSelected}
-                    aria-label="Delete selected"
-                    title="Delete selected item"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </>
-              )}
-
               <button
                 type="button"
                 className="btn btn-pill"
-                onClick={() => setExpanded((v) => !v)}
-                aria-label={expanded ? 'Compact canvas' : 'Expand canvas'}
-                title={expanded ? 'Compact view' : 'Larger canvas'}
+                onClick={() => onScaleSelected(-1)}
+                aria-label="Smaller"
+                title="Resize smaller"
               >
-                {expanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+                <ZoomOut size={13} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-pill"
+                onClick={() => onScaleSelected(1)}
+                aria-label="Larger"
+                title="Resize larger"
+              >
+                <ZoomIn size={13} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-pill"
+                onClick={onDeleteSelected}
+                aria-label="Delete selected"
+                title="Delete selected item"
+              >
+                <Trash2 size={13} />
               </button>
             </>
           )}
+
+          <button
+            type="button"
+            className="btn btn-pill"
+            onClick={() => setExpanded((v) => !v)}
+            aria-label={expanded ? 'Compact canvas' : 'Expand canvas'}
+            title={expanded ? 'Compact view' : 'Larger canvas'}
+          >
+            {expanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+          </button>
         </div>
       </div>
     </section>

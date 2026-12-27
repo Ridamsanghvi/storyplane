@@ -16,6 +16,21 @@ export const BUILTIN_CARDS = [
     src: resolveAssetUrl('assets/cards/minimal-stone.jpg'),
   },
   {
+    id: 'card-scenery-alpine',
+    name: 'Alpine Mist BG',
+    src: resolveAssetUrl('assets/samples/scenery-alpine.jpg'),
+  },
+  {
+    id: 'card-scenery-sunset',
+    name: 'Golden Dusk BG',
+    src: resolveAssetUrl('assets/samples/scenery-sunset.jpg'),
+  },
+  {
+    id: 'card-scenery-coast',
+    name: 'Coastal Horizon BG',
+    src: resolveAssetUrl('assets/samples/scenery-coast.jpg'),
+  },
+  {
     id: 'card-pixel-wall',
     name: 'Pixel Collage',
     src: resolveAssetUrl('assets/cards/dl-pixel-collage-wall.jpg'),
@@ -522,6 +537,21 @@ export const SAMPLE_PHOTOS = [
     id: 'sample-vending',
     label: 'Alley Night',
     src: resolveAssetUrl('assets/posters/anime-poster-3.jpg'),
+  },
+  {
+    id: 'sample-scenery-alpine',
+    label: 'Alpine Mist',
+    src: resolveAssetUrl('assets/samples/scenery-alpine.jpg'),
+  },
+  {
+    id: 'sample-scenery-sunset',
+    label: 'Golden Dusk',
+    src: resolveAssetUrl('assets/samples/scenery-sunset.jpg'),
+  },
+  {
+    id: 'sample-scenery-coast',
+    label: 'Coastal Horizon',
+    src: resolveAssetUrl('assets/samples/scenery-coast.jpg'),
   },
 ];
 

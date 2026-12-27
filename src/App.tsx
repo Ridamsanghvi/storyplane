@@ -6,6 +6,7 @@ import {
 } from './canvasRenderer';
 import { ControlPanel, StyleSubTab } from './components/ControlPanel';
 import { Header } from './components/Header';
+import { SoloGradeOverlay } from './components/SoloGradeOverlay';
 import { SelectionTarget, StoryCanvas } from './components/StoryCanvas';
 import { TopStepNav, WorkbenchStep } from './components/TopStepNav';
 import {
@@ -64,13 +65,66 @@ function makeSlot(
   };
 }
 
-function buildStateFromTemplate(templateId: TemplateId, existingPhotos?: PhotoSlot[]): StoryProjectState {
+function buildStateFromTemplate(
+  templateId: TemplateId,
+  existingPhotos?: PhotoSlot[],
+  preservePhotos = false,
+  samplePool = SAMPLE_PHOTOS
+): StoryProjectState {
   const tpl = getTemplateById(templateId);
-  const hasUserUpload = existingPhotos?.some((p) => isUserUploadedUrl(p.src));
-  const photos =
-    existingPhotos && existingPhotos.length > 0 && hasUserUpload
-      ? existingPhotos
-      : [makeSlot(tpl.defaultSampleSrc, 'Sample Photo', tpl.gradePreset, tpl.photoGrade)];
+  const meta = GRID_LAYOUTS.find((g) => g.id === tpl.layout);
+  const needed = meta ? meta.slots : 1;
+
+  const reusable =
+    preservePhotos && existingPhotos
+      ? existingPhotos.filter((p) => p && Boolean(p.src))
+      : [];
+
+  const photos: PhotoSlot[] = [];
+  if (reusable.length > 0) {
+    for (let i = 0; i < needed; i++) {
+      const base = reusable[i];
+      if (base) {
+        photos.push({
+          ...base,
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0,
+          rotation: 0,
+          cropRatio: 'slot',
+          gradePreset: tpl.gradePreset,
+          grade: { ...tpl.photoGrade },
+          visible: true,
+          locked: false,
+        });
+      } else {
+        const fallback = samplePool[i % samplePool.length];
+        photos.push(
+          makeSlot(
+            fallback?.src || tpl.defaultSampleSrc,
+            fallback?.label || `Photo 0${i + 1}`,
+            tpl.gradePreset,
+            tpl.photoGrade
+          )
+        );
+      }
+    }
+  } else {
+    for (let i = 0; i < needed; i++) {
+      const fallback =
+        i === 0
+          ? { src: tpl.defaultSampleSrc, label: 'Sample Photo' }
+          : samplePool[i % samplePool.length];
+      photos.push(
+        makeSlot(
+          fallback?.src || tpl.defaultSampleSrc,
+          fallback?.label || `Sample 0${i + 1}`,
+          tpl.gradePreset,
+          tpl.photoGrade
+        )
+      );
+    }
+  }
 
   return {
     activeTemplate: tpl.id,
@@ -96,6 +150,9 @@ export function App() {
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [soloGradeIndex, setSoloGradeIndex] = useState<number | null>(null);
   const [selection, setSelection] = useState<SelectionTarget | null>(null);
+  const [hasCustomPhotos, setHasCustomPhotos] = useState(false);
+  const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
+  const [pendingTemplateId, setPendingTemplateId] = useState<TemplateId | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [catalog, setCatalog] = useState<ResolvedAssetCatalog>(() => ({
     cards: BUILTIN_CARDS,
@@ -132,6 +189,7 @@ export function App() {
       if (next === d.present) return d;
       return { present: next, past: d.past };
     });
+    setHasUnsavedEdits(true);
   }
 
   function commitState(updater: (prev: StoryProjectState) => StoryProjectState) {
@@ -143,6 +201,7 @@ export function App() {
         past: [...d.past.slice(-29), d.present],
       };
     });
+    setHasUnsavedEdits(true);
   }
 
   function flashStatus(msg: string) {
@@ -154,25 +213,59 @@ export function App() {
 
   function handleUndo() {
     if (doc.past.length === 0) return;
+    const willBeClean = doc.past.length <= 1;
     setDoc((d) => {
       if (d.past.length === 0) return d;
       const last = d.past[d.past.length - 1];
       return { present: last, past: d.past.slice(0, -1) };
     });
+    setHasUnsavedEdits(!willBeClean);
     flashStatus('UNDID LAST CHANGE');
   }
 
-  function handleApplyTemplate(templateId: TemplateId) {
+  function applyTemplateConfirmed(templateId: TemplateId) {
     setSoloGradeIndex(null);
-    commitState((prev) => buildStateFromTemplate(templateId, prev.photos));
+    setPendingTemplateId(null);
     setSelection(null);
+    setActivePhotoIndex(0);
+    commitState((prev) =>
+      buildStateFromTemplate(
+        templateId,
+        prev.photos,
+        hasCustomPhotos || prev.photos.some((p) => isUserUploadedUrl(p.src)),
+        catalog.samples
+      )
+    );
+    setHasUnsavedEdits(false);
     flashStatus(`LOADED ${getTemplateById(templateId).name.toUpperCase()}`);
+  }
+
+  function handleApplyTemplate(templateId: TemplateId) {
+    if (templateId === state.activeTemplate) {
+      flashStatus('ALREADY ON THIS TEMPLATE');
+      return;
+    }
+    if (hasUnsavedEdits) {
+      setPendingTemplateId(templateId);
+      return;
+    }
+    applyTemplateConfirmed(templateId);
   }
 
   function handleReset() {
     setSoloGradeIndex(null);
-    commitState((prev) => buildStateFromTemplate(prev.activeTemplate, prev.photos));
+    setPendingTemplateId(null);
     setSelection(null);
+    setActivePhotoIndex(0);
+    commitState((prev) =>
+      buildStateFromTemplate(
+        prev.activeTemplate,
+        prev.photos,
+        hasCustomPhotos || prev.photos.some((p) => isUserUploadedUrl(p.src)),
+        catalog.samples
+      )
+    );
+    setHasUnsavedEdits(false);
     flashStatus('RESET TEMPLATE');
   }
 
@@ -190,6 +283,7 @@ export function App() {
       }
       return { ...prev, photos: nextPhotos };
     });
+    setHasCustomPhotos(true);
     setActivePhotoIndex(0);
     setSelection({ kind: 'photo', id: '0' });
     flashStatus(`ADDED ${incoming.length} PHOTO${incoming.length > 1 ? 'S' : ''}`);
@@ -221,6 +315,7 @@ export function App() {
       }
       return { ...prev, photos: nextPhotos };
     });
+    setHasCustomPhotos(true);
     flashStatus(`REPLACED SLOT 0${index + 1}`);
   }
 
@@ -322,18 +417,20 @@ export function App() {
         : makeSlot(sampleSrc, label);
       return { ...prev, photos: slots };
     });
+    setHasCustomPhotos(true);
     flashStatus(`LOADED ${label.toUpperCase()}`);
   }
 
   function handleSelectLayout(layout: GridLayoutId) {
     const meta = GRID_LAYOUTS.find((g) => g.id === layout);
     const needed = meta ? meta.slots : 1;
+    const pool = catalog.samples.length ? catalog.samples : SAMPLE_PHOTOS;
     commitState((prev) => {
       const nextPhotos = [...prev.photos];
       let sampleIdx = 0;
       while (nextPhotos.length < needed) {
-        const s = SAMPLE_PHOTOS[sampleIdx % SAMPLE_PHOTOS.length];
-        nextPhotos.push(makeSlot(s.src, s.label, 'raw-clean'));
+        const s = pool[sampleIdx % pool.length];
+        nextPhotos.push(makeSlot(s.src, s.label, prev.photos[0]?.gradePreset || 'raw-clean', prev.photos[0]?.grade));
         sampleIdx++;
       }
       return { ...prev, layout, photos: nextPhotos };
@@ -711,6 +808,7 @@ export function App() {
     link.download = `storyplane-${state.activeTemplate}-${Date.now()}.${ext}`;
     link.href = dataUrl;
     link.click();
+    setHasUnsavedEdits(false);
     flashStatus(`SAVED 1080×1920 ${ext.toUpperCase()}`);
   }
 
@@ -726,6 +824,7 @@ export function App() {
             files: [file],
             title: 'STORYPLANE 9:16 Export',
           });
+          setHasUnsavedEdits(false);
         } else {
           handleExportImage('image/png');
         }
@@ -808,9 +907,7 @@ export function App() {
           state={state}
           activePhotoIndex={activePhotoIndex}
           selection={selection}
-          soloGradeIndex={soloGradeIndex}
           onEnterSoloGrade={handleEnterSoloGrade}
-          onExitSoloGrade={handleExitSoloGrade}
           onSelect={(sel) => {
             setSelection(sel);
             if (!sel) return;
@@ -909,6 +1006,60 @@ export function App() {
           imageCacheRef={imageCacheRef}
         />
       </main>
+
+      {soloGradeIndex !== null && (
+        <SoloGradeOverlay
+          slotIndex={soloGradeIndex}
+          slot={state.photos[soloGradeIndex] || state.photos[0]}
+          totalSlots={GRID_LAYOUTS.find((g) => g.id === state.layout)?.slots || 1}
+          imageCacheRef={imageCacheRef}
+          onApplyPreset={(presetId) => handleApplyPhotoGradePreset(soloGradeIndex, presetId)}
+          onUpdateGrade={(patch) => handleUpdatePhotoGrade(soloGradeIndex, patch)}
+          onApplyToAll={() => handleApplyGradeToAllSlots(soloGradeIndex)}
+          onDone={handleExitSoloGrade}
+        />
+      )}
+
+      {pendingTemplateId && (
+        <div className="confirm-backdrop" role="dialog" aria-modal="true" aria-label="Discard unsaved changes">
+          <div className="confirm-modal">
+            <h2 className="section-title" style={{ fontSize: '15px' }}>
+              Discard unsaved changes?
+            </h2>
+            <p className="section-note" style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--ink)' }}>
+              There is no auto-save for templates yet. Switching to{' '}
+              <strong>{getTemplateById(pendingTemplateId).name}</strong> replaces your current
+              stickers, text, and grade adjustments while keeping your active photos.
+            </p>
+            <div className="confirm-actions">
+              <button
+                type="button"
+                className="btn btn-accent"
+                onClick={() => {
+                  setPendingTemplateId(null);
+                  setActiveStep('save');
+                }}
+              >
+                Save Story First
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => applyTemplateConfirmed(pendingTemplateId)}
+              >
+                Keep Photos & Discard Edits
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setPendingTemplateId(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

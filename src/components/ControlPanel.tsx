@@ -260,7 +260,17 @@ export function ControlPanel({
       )}
 
       <div className="workbench-body">
-        {/* STEP 1: PRE-MADE TEMPLATE FOLDER */}
+        <input
+          ref={bgCardInputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            onUploadCustomBgCard(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        {/* STEP 1: PRE-MADE TEMPLATE FOLDER + FRAME COUNT + ADD BG */}
         {activeStep === 'template' && (
           <>
             <div className="panel-section">
@@ -284,6 +294,65 @@ export function ControlPanel({
                       <strong>{tpl.name}</strong>
                       <small>{tpl.subtitle}</small>
                     </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="panel-section">
+              <div className="section-head">
+                <h2 className="section-title">Image Frames ({activeLayoutMeta.slots} slots)</h2>
+                <span className="section-note">Choose how many photos</span>
+              </div>
+              <div className="chip-row">
+                {GRID_LAYOUTS.map((layout) => (
+                  <button
+                    key={layout.id}
+                    type="button"
+                    className={`btn btn-pill ${state.layout === layout.id ? 'active' : ''}`}
+                    onClick={() => onSelectLayout(layout.id)}
+                    title={layout.hint}
+                  >
+                    {layout.slots} · {layout.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="panel-section">
+              <div className="section-head">
+                <h2 className="section-title">Template Background</h2>
+                <div className="chip-row">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '12px' }}
+                    onClick={() => bgCardInputRef.current?.click()}
+                  >
+                    <Plus size={13} />
+                    <span>Add BG</span>
+                  </button>
+                  {state.plane.planeBgImage && (
+                    <button
+                      type="button"
+                      className="btn btn-pill"
+                      onClick={() => onUpdatePlane({ planeBgImage: null })}
+                    >
+                      Clear BG
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="bg-strip">
+                {catalog.cards.map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className={`bg-chip-card ${state.plane.planeBgImage === card.src ? 'active' : ''}`}
+                    onClick={() => onUpdatePlane({ planeBgImage: card.src })}
+                  >
+                    <img src={card.src} alt={card.name} crossOrigin="anonymous" loading="lazy" />
+                    <span>{card.name}</span>
                   </button>
                 ))}
               </div>
@@ -407,16 +476,6 @@ export function ControlPanel({
                   )}
                 </div>
               </div>
-              <input
-                ref={bgCardInputRef}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => {
-                  onUploadCustomBgCard(e.target.files);
-                  e.target.value = '';
-                }}
-              />
               <div className="sample-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                 {catalog.cards.map((card) => (
                   <button

@@ -8,9 +8,13 @@ export type GridLayoutId =
   | 'digicam-frame';
 
 export type TemplateId =
-  | 'template-denim-pink'
+  | 'template-frames-only'
   | 'template-minimal-clean'
   | 'template-minimal-split'
+  | 'template-scenery-sunset'
+  | 'template-scenery-alpine'
+  | 'template-scenery-coast'
+  | 'template-denim-pink'
   | 'template-2026-spotify'
   | 'template-mirror'
   | 'template-chain'

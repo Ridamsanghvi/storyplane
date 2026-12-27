@@ -18,6 +18,7 @@
 - `src/components/TopStepNav.tsx` — Primary nav bar below the taskbar (`Template`, `Photos`, `Style`, `Save`, `Layers`).
 - `src/components/TemplateThumb.tsx` — Renders scaled `194x346` previews for every pre-made template.
 - `src/components/StoryCanvas.tsx` — Interactive `9:16` preview supporting overlay-priority touch halo dragging, double-tap photo crop cycling (`Auto` -> `1:1` -> `4:5` -> `3:4` -> `16:9`), 450ms tap-and-hold layer lock / Solo Color Grade actions, and the bottom-left selection badge (`PHOTO SLOT 01`..`04`).
+- `src/components/SoloGradeOverlay.tsx` — Single-screen iOS-mechanism full-viewport photo grade editor (`Adjust` parameter dials, `Presets`, press-and-hold Original compare, zero scrolling).
 - `src/components/ControlPanel.tsx` — Below-canvas editor containing `Grade | Assets | Text` sub-tabs and step panels.
 - `src/App.tsx` — Top-level state orchestration, atomic `Undo`, per-photo grading/crop handlers, and `1080x1920` PNG/JPG export.
 - `src/assetManifest.ts` — Resolves CDN image URLs and dynamically fetches `manifest.json` from [storyplane-assets](https://github.com/Ridamsanghvi/storyplane-assets) over jsDelivr.
