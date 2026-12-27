@@ -5,6 +5,16 @@ export const STORY_HEIGHT = 1920;
 
 export const BUILTIN_CARDS = [
   {
+    id: 'card-denim-jeans',
+    name: 'Denim Jeans',
+    src: './assets/cards/denim-jeans.jpg',
+  },
+  {
+    id: 'card-minimal-stone',
+    name: 'Minimal Stone',
+    src: './assets/cards/minimal-stone.jpg',
+  },
+  {
     id: 'card-pixel-wall',
     name: 'Pixel Collage',
     src: './assets/cards/dl-pixel-collage-wall.jpg',
@@ -22,29 +32,11 @@ export const BUILTIN_CARDS = [
 ];
 
 export const BUILTIN_ASSETS: BuiltinAsset[] = [
-  // Core Y2K Stickers (Gemini + Sorted Downloads)
-  {
-    id: 'disco-ball',
-    name: 'Mirror Disco Ball',
-    category: 'sticker',
-    src: './assets/stickers/disco-ball.png',
-    defaultBlend: 'source-over',
-    defaultWidth: 340,
-    description: '2000s mirrored club disco ball',
-  },
-  {
-    id: 'spotlight-top',
-    name: 'Bouncer Top Lights',
-    category: 'light',
-    src: './assets/stickers/spotlight-top.png',
-    defaultBlend: 'screen',
-    defaultWidth: 1080,
-    description: 'Overhead bouncer spotlight cones',
-  },
+  // 1. Y2K Asset Store (First)
   {
     id: 'chrome-chain',
     name: 'Lo-Fi Chrome Chain',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/chrome-chain.png',
     defaultBlend: 'source-over',
     defaultWidth: 960,
@@ -53,16 +45,25 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'chrome-star',
     name: 'Y2K Chrome Star',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/chrome-star.png',
     defaultBlend: 'source-over',
     defaultWidth: 210,
     description: 'Liquid-metal 4-point cyber star',
   },
   {
+    id: 'disco-ball',
+    name: 'Mirror Disco Ball',
+    category: 'y2k',
+    src: './assets/stickers/disco-ball.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 340,
+    description: '2000s mirrored club disco ball',
+  },
+  {
     id: 'lofi-player',
     name: 'Lo-Fi Audio Deck',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/lofi-player.png',
     defaultBlend: 'source-over',
     defaultWidth: 560,
@@ -71,7 +72,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'chrome-cd',
     name: 'Holographic CD-R',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/chrome-cd.png',
     defaultBlend: 'source-over',
     defaultWidth: 340,
@@ -80,18 +81,16 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'chrome-headphones',
     name: 'Chrome Headphones',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/chrome-headphones.png',
     defaultBlend: 'source-over',
     defaultWidth: 360,
     description: 'Liquid-metal wired studio headphones',
   },
-
-  // Downloaded Stickers (sorted & transparent keyed)
   {
     id: 'dl-pixel-music',
     name: 'Pixel Wave Disc',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-pixel-music.png',
     defaultBlend: 'source-over',
     defaultWidth: 220,
@@ -100,7 +99,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-pixel-dvd',
     name: 'Pixel DVD Video',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-pixel-dvd.png',
     defaultBlend: 'source-over',
     defaultWidth: 290,
@@ -109,7 +108,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-swag',
     name: 'Chrome #SWAG',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-swag.png',
     defaultBlend: 'source-over',
     defaultWidth: 420,
@@ -118,7 +117,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-halftone-headphones',
     name: 'Halftone Cans',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-halftone-headphones.png',
     defaultBlend: 'source-over',
     defaultWidth: 300,
@@ -127,7 +126,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-bill-100',
     name: 'Crumpled 100 Bill',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-bill-100.png',
     defaultBlend: 'source-over',
     defaultWidth: 440,
@@ -136,7 +135,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-money-bag',
     name: 'Halftone Bag',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-money-bag.png',
     defaultBlend: 'source-over',
     defaultWidth: 280,
@@ -145,18 +144,16 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-crushed-can',
     name: 'Crushed Soda Can',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-crushed-can.png',
     defaultBlend: 'source-over',
     defaultWidth: 320,
     description: 'Crushed silver soda can cutout',
   },
-
-  // Sliced Chrome Sheet Stickers
   {
     id: 'dl-chrome-heart',
     name: 'Chrome Heart',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-heart.png',
     defaultBlend: 'source-over',
     defaultWidth: 210,
@@ -165,7 +162,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-saturn',
     name: 'Chrome Saturn',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-saturn.png',
     defaultBlend: 'source-over',
     defaultWidth: 280,
@@ -174,7 +171,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-ring-star',
     name: 'Orbit Star',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-ring-star.png',
     defaultBlend: 'source-over',
     defaultWidth: 230,
@@ -183,7 +180,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-cyber-ring',
     name: 'Cyber Emblem',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-cyber-ring.png',
     defaultBlend: 'source-over',
     defaultWidth: 250,
@@ -192,7 +189,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-holo-loop',
     name: 'Holo Ribbon',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-holo-loop.png',
     defaultBlend: 'source-over',
     defaultWidth: 230,
@@ -201,7 +198,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-star-3d',
     name: '3D Chrome Star',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-star-3d.png',
     defaultBlend: 'source-over',
     defaultWidth: 210,
@@ -210,7 +207,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-twin-stars',
     name: 'Twin Spikes',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-twin-stars.png',
     defaultBlend: 'source-over',
     defaultWidth: 210,
@@ -219,7 +216,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-star-outline',
     name: 'Star Outline',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-star-outline.png',
     defaultBlend: 'source-over',
     defaultWidth: 190,
@@ -228,7 +225,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-orbit-duo',
     name: 'Swirl Duo',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-orbit-duo.png',
     defaultBlend: 'source-over',
     defaultWidth: 210,
@@ -237,7 +234,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-spark-thin',
     name: 'Wire Sparkle',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-spark-thin.png',
     defaultBlend: 'source-over',
     defaultWidth: 200,
@@ -246,7 +243,7 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-spark-trio',
     name: 'Sparkle Trio',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-spark-trio.png',
     defaultBlend: 'source-over',
     defaultWidth: 220,
@@ -255,14 +252,185 @@ export const BUILTIN_ASSETS: BuiltinAsset[] = [
   {
     id: 'dl-chrome-spark-pair',
     name: 'Dual Sparks',
-    category: 'sticker',
+    category: 'y2k',
     src: './assets/stickers/dl-chrome-spark-pair.png',
     defaultBlend: 'source-over',
     defaultWidth: 230,
     description: 'Large and small chrome sparkles',
   },
 
-  // Graphic Posters & Frame Prints
+  // 2. Lights Store (Second)
+  {
+    id: 'spotlight-top',
+    name: 'Bouncer Top Lights',
+    category: 'light',
+    src: './assets/stickers/spotlight-top.png',
+    defaultBlend: 'screen',
+    defaultWidth: 1080,
+    defaultY: 520,
+    description: 'Overhead bouncer spotlight cones',
+  },
+  {
+    id: 'lights-prism-bokeh',
+    name: 'Prism Bokeh Beams',
+    category: 'light',
+    src: './assets/stickers/lights-prism-bokeh.png',
+    defaultBlend: 'screen',
+    defaultWidth: 1080,
+    defaultY: 760,
+    description: 'Soft diagonal light beams & glass bokeh rings',
+  },
+  {
+    id: 'lights-pink-halo',
+    name: 'Soft Pink Rim Halo',
+    category: 'light',
+    src: './assets/stickers/lights-pink-halo.png',
+    defaultBlend: 'screen',
+    defaultWidth: 1080,
+    defaultY: 820,
+    description: 'Dreamy light pink edge glow for portraits',
+  },
+  {
+    id: 'lights-flash-glare',
+    name: 'Flash Lens Glare',
+    category: 'light',
+    src: './assets/stickers/lights-flash-glare.png',
+    defaultBlend: 'screen',
+    defaultWidth: 820,
+    defaultY: 540,
+    description: 'Anamorphic horizontal 2000s flash flare',
+  },
+
+  // 3. Spotify / Instagram Square Music Frames (Third - opens at top!)
+  {
+    id: 'spotify-ig-top',
+    name: 'Spotify IG Square Frame',
+    category: 'spotify',
+    src: './assets/stickers/spotify-ig-top.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 820,
+    defaultY: 270,
+    description: 'Top dark glass bar with square Instagram Music slot & glowing lines',
+  },
+  {
+    id: 'spotify-ig-pink',
+    name: 'Spotify Blush Square Frame',
+    category: 'spotify',
+    src: './assets/stickers/spotify-ig-pink.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 820,
+    defaultY: 270,
+    description: 'Pastel blush glass player with glowing straight lines & square IG slot',
+  },
+  {
+    id: 'spotify-ig-silver',
+    name: 'Spotify Clear Frosted Frame',
+    category: 'spotify',
+    src: './assets/stickers/spotify-ig-silver.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 820,
+    defaultY: 270,
+    description: 'Translucent ice-glass player frame ready for IG square music sticker',
+  },
+  {
+    id: 'spotify-glow-lines',
+    name: 'Spotify Minimal Lines',
+    category: 'spotify',
+    src: './assets/stickers/spotify-glow-lines.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 820,
+    defaultY: 270,
+    description: 'Floating square brackets + straight low-key glowing bars (no heavy box)',
+  },
+
+  // 4. Denim & Light Pink Elements (Fourth)
+  {
+    id: 'pink-satin-bow',
+    name: 'Pink Satin Bow',
+    category: 'denim',
+    src: './assets/stickers/pink-satin-bow.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 300,
+    description: 'Baby-pink silk bow for denim & minimal spreads',
+  },
+  {
+    id: 'pink-chrome-heart',
+    name: 'Pink Chrome Heart',
+    category: 'denim',
+    src: './assets/stickers/pink-chrome-heart.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 230,
+    description: 'Glossy light-pink 3D chrome heart',
+  },
+  {
+    id: 'pink-stitch-patch',
+    name: 'Pink Stitch Patch',
+    category: 'denim',
+    src: './assets/stickers/pink-stitch-patch.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 240,
+    description: 'Soft pink embroidered denim heart patch',
+  },
+  {
+    id: 'pink-sparkle-cluster',
+    name: 'Pink Sparkle Trio',
+    category: 'denim',
+    src: './assets/stickers/pink-sparkle-cluster.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 220,
+    description: 'Pastel pink 4-point sparkle stars',
+  },
+
+  // 5. 2026 & High-School Stickers
+  {
+    id: 'sticker-2026-chrome',
+    name: '2026 Chrome Badge',
+    category: 'badges',
+    src: './assets/stickers/sticker-2026-chrome.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 420,
+    description: 'Metallic liquid chrome 2026 stamp',
+  },
+  {
+    id: 'sticker-2026-pink',
+    name: '2026 Pink Bubble',
+    category: 'badges',
+    src: './assets/stickers/sticker-2026-pink.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 360,
+    description: 'Glossy light pink 2026 pill badge',
+  },
+  {
+    id: 'sticker-2026-pixel',
+    name: '2026 Pixel Stamp',
+    category: 'badges',
+    src: './assets/stickers/sticker-2026-pixel.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 380,
+    description: 'Crisp Y2K pixel 2026 badge',
+  },
+  {
+    id: 'sticker-class-26',
+    name: "Class of '26",
+    category: 'badges',
+    src: './assets/stickers/sticker-class-26.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 420,
+    description: "Clean varsity Class of '26 tag",
+  },
+
+  // 6. Minimal Editorial Elements
+  {
+    id: 'minimal-washi-tape',
+    name: 'Masking Washi Tape',
+    category: 'minimal',
+    src: './assets/stickers/minimal-washi-tape.png',
+    defaultBlend: 'source-over',
+    defaultWidth: 320,
+    description: 'Translucent matte paper tape strip for minimal layouts',
+  },
+
+  // 7. Graphic Posters & Prints
   {
     id: 'anime-poster-1',
     name: 'Rain Train Poster',
@@ -365,54 +533,3 @@ export const GRID_LAYOUTS: { id: GridLayoutId; name: string; slots: number; hint
   { id: 'grid-2x2', name: '2x2 Contact Sheet', slots: 4, hint: 'Four-panel editorial grid' },
   { id: 'collage-tilt', name: 'Tilted Scrapbook', slots: 3, hint: 'Angled layered prints on plane' },
 ];
-
-export const LIVE_TEXT_BANKS: Record<
-  'party' | 'lofi' | 'digicam' | 'street',
-  { headline: string; sub: string; track?: string; artist?: string }[]
-> = {
-  party: [
-    { headline: '2026 PARTY', sub: 'DOOR // 23:45 — FLASH ON // NO SLEEP' },
-    { headline: 'AFTERHOURS // 26', sub: 'MIRROR BALL · STROBE · BASEMENT B' },
-    { headline: 'LAST ENTRY 02:00', sub: 'SILVER DRESS CODE · LIST ONLY' },
-    { headline: 'CLUB METALLIC', sub: 'BOUNCER LIGHTS ON · VOLUME 100%' },
-    { headline: 'NYE WARMUP 2026', sub: 'ANALOG FLASH · ROOFTOP LEVEL 04' },
-  ],
-  lofi: [
-    {
-      headline: 'LATE NIGHT ROTATION',
-      sub: 'PLAYING FROM MINI-DISC // LOOP ON',
-      track: 'SILVER STATIC 04',
-      artist: 'NIGHTBUS // 88 BPM',
-    },
-    {
-      headline: 'SIDE A // 02:14 AM',
-      sub: 'RAIN ON CONCRETE · HEADPHONES ONLY',
-      track: 'SUBWAY WINDOW',
-      artist: 'CHROME TAPES',
-    },
-    {
-      headline: 'ZERO SIGNAL',
-      sub: 'AIRPLANE MODE · LO-FI ARCHIVE',
-      track: 'MIDNIGHT PIXEL',
-      artist: 'FM 2003',
-    },
-    {
-      headline: 'TRACK 07 // REPEAT',
-      sub: 'ANALOG DELAY · STEREO WIDE',
-      track: 'MERCURY DRIFT',
-      artist: 'CASSETTE CLUB',
-    },
-  ],
-  digicam: [
-    { headline: 'REC ● 2004 / 12 / 27', sub: 'ISO 800 · FLASH AUTO · NO FILTER' },
-    { headline: 'DCIM // IMG_0084.JPG', sub: 'CCD SENSOR · 3.2MP · SHUTTER 1/60' },
-    { headline: 'MEMORY FULL (99%)', sub: 'LOW BATTERY · KEEP FLASH ON' },
-    { headline: 'CAM_02 // NIGHT MODE', sub: 'DATE STAMP VERIFIED · RAW JPEG' },
-  ],
-  street: [
-    { headline: 'CONCRETE & CHROME', sub: 'CITY GRID // SECTOR 09' },
-    { headline: '2000s ARCHIVE', sub: 'FOUND FOOTAGE · REARRANGED PLANE' },
-    { headline: 'SILVER EDITION', sub: 'NO AI GENERATION · PURE COMPOSITE' },
-    { headline: 'POST-MIDNIGHT', sub: 'SODIUM LAMPS · WET ASPHALT' },
-  ],
-};

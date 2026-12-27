@@ -35,6 +35,106 @@ export interface HitBox {
 
 export type ImageCache = Map<string, HTMLImageElement>;
 
+const TINTED_STICKER_CACHE = new Map<string, HTMLCanvasElement>();
+
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '').trim();
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean.padEnd(6, 'f').slice(0, 6);
+  const n = parseInt(full, 16);
+  if (Number.isNaN(n)) return [255, 255, 255];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function buildTintedStickerCanvas(
+  img: HTMLImageElement,
+  tintColor: string,
+  tintAmount: number
+): HTMLCanvasElement {
+  const clampedAmt = Math.max(0, Math.min(1, tintAmount));
+  const key = `${img.src}|${tintColor.toLowerCase()}|${clampedAmt.toFixed(2)}`;
+  const cached = TINTED_STICKER_CACHE.get(key);
+  if (cached) return cached;
+
+  const maxSide = 960;
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight, 1));
+  const w = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+
+  const buf = document.createElement('canvas');
+  buf.width = w;
+  buf.height = h;
+  const bctx = buf.getContext('2d')!;
+  bctx.drawImage(img, 0, 0, w, h);
+
+  try {
+    const imgData = bctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+    const [tr, tg, tb] = parseHexRgb(tintColor);
+
+    let minLum = 1;
+    let maxLum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 10) continue;
+      const lum = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+      if (lum < minLum) minLum = lum;
+      if (lum > maxLum) maxLum = lum;
+    }
+
+    const lumRange = maxLum - minLum;
+    const isFlatIcon = lumRange < 0.09 || maxLum < 0.25;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a === 0) continue;
+
+      const sr = data[i];
+      const sg = data[i + 1];
+      const sb = data[i + 2];
+
+      let targetR: number;
+      let targetG: number;
+      let targetB: number;
+
+      if (isFlatIcon) {
+        targetR = tr;
+        targetG = tg;
+        targetB = tb;
+      } else {
+        const lum = (0.299 * sr + 0.587 * sg + 0.114 * sb) / 255;
+        const t = Math.max(0, Math.min(1, (lum - minLum) / lumRange));
+        // Preserve chrome depth & specular crests while tinting midtones vividly
+        const shade = 0.28 + t * 0.92;
+        const hi = t > 0.8 ? (t - 0.8) / 0.2 : 0;
+        const specBoost = hi * 0.65;
+        targetR = Math.min(255, tr * shade * (1 - specBoost) + 255 * specBoost);
+        targetG = Math.min(255, tg * shade * (1 - specBoost) + 255 * specBoost);
+        targetB = Math.min(255, tb * shade * (1 - specBoost) + 255 * specBoost);
+      }
+
+      data[i] = Math.round(sr + (targetR - sr) * clampedAmt);
+      data[i + 1] = Math.round(sg + (targetG - sg) * clampedAmt);
+      data[i + 2] = Math.round(sb + (targetB - sb) * clampedAmt);
+    }
+
+    bctx.putImageData(imgData, 0, 0);
+  } catch {
+    // Fallback if image data cannot be read
+  }
+
+  if (TINTED_STICKER_CACHE.size >= 48) {
+    const firstKey = TINTED_STICKER_CACHE.keys().next().value;
+    if (firstKey) TINTED_STICKER_CACHE.delete(firstKey);
+  }
+  TINTED_STICKER_CACHE.set(key, buf);
+  return buf;
+}
+
 export function loadImageCached(src: string, cache: ImageCache): Promise<HTMLImageElement> {
   const existing = cache.get(src);
   if (existing && existing.complete && existing.naturalWidth > 0) {
@@ -789,6 +889,11 @@ export function renderFullStory(
     ctx.translate(st.x, st.y);
     ctx.rotate((st.rotation * Math.PI) / 180);
 
+    const drawSource: CanvasImageSource =
+      st.tintColor && (st.tintAmount ?? 0.85) > 0
+        ? buildTintedStickerCanvas(img, st.tintColor, st.tintAmount ?? 0.85)
+        : img;
+
     if (st.pixelated) {
       const pw = Math.max(18, Math.round(drawW / 7));
       const ph = Math.max(18, Math.round(drawH / 7));
@@ -796,11 +901,11 @@ export function renderFullStory(
       tmp.width = pw;
       tmp.height = ph;
       const tctx = tmp.getContext('2d')!;
-      tctx.drawImage(img, 0, 0, pw, ph);
+      tctx.drawImage(drawSource, 0, 0, pw, ph);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(tmp, -drawW / 2, -drawH / 2, drawW, drawH);
     } else {
-      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.drawImage(drawSource, -drawW / 2, -drawH / 2, drawW, drawH);
     }
     ctx.restore();
 

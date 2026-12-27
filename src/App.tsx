@@ -10,12 +10,12 @@ import { SelectionTarget, StoryCanvas } from './components/StoryCanvas';
 import { TopStepNav, WorkbenchStep } from './components/TopStepNav';
 import {
   GRID_LAYOUTS,
-  LIVE_TEXT_BANKS,
   SAMPLE_PHOTOS,
   STORY_HEIGHT,
   STORY_WIDTH,
 } from './presets';
 import { getTemplateById, GRADE_PRESETS } from './templates';
+import { CopyVibeId, generateUniqueStoryCopy } from './textGenerator';
 import {
   BuiltinAsset,
   CropRatioId,
@@ -91,6 +91,7 @@ export function App() {
   const [selection, setSelection] = useState<SelectionTarget | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [lineCursor, setLineCursor] = useState(0);
+  const seenLinesRef = useRef<Set<string>>(new Set());
 
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageCacheRef = useRef<ImageCache>(new Map());
@@ -391,7 +392,7 @@ export function App() {
       name: asset.name,
       src: asset.src,
       x: 540,
-      y: asset.id === 'spotlight-top' ? 500 : 880,
+      y: asset.defaultY ?? (asset.id === 'spotlight-top' ? 500 : 880),
       width: asset.defaultWidth,
       rotation: 0,
       opacity: asset.defaultBlend === 'screen' ? 0.88 : 0.96,
@@ -402,6 +403,28 @@ export function App() {
     };
     commitState((prev) => ({ ...prev, stickers: [...prev.stickers, newSticker] }));
     setSelection({ kind: 'sticker', id: newSticker.id });
+    flashStatus(`ADDED ${asset.name.toUpperCase()}`);
+  }
+
+  function handleAddRemoteSticker(name: string, src: string) {
+    const newSticker: StickerLayer = {
+      id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      assetId: 'iconify-live',
+      name: name.slice(0, 22),
+      src,
+      x: 540,
+      y: 780,
+      width: 280,
+      rotation: 0,
+      opacity: 0.96,
+      blendMode: 'source-over',
+      pixelated: false,
+      visible: true,
+      locked: false,
+    };
+    commitState((prev) => ({ ...prev, stickers: [...prev.stickers, newSticker] }));
+    setSelection({ kind: 'sticker', id: newSticker.id });
+    flashStatus(`ADDED ${newSticker.name.toUpperCase()}`);
   }
 
   function handleUploadCustomSticker(files: FileList | null) {
@@ -520,15 +543,9 @@ export function App() {
     }));
   }
 
-  function handleApplyGeneratedLine(vibe: 'party' | 'lofi' | 'digicam' | 'street'): string {
-    const pool = LIVE_TEXT_BANKS[vibe];
-    const currentHeadline = state.texts[0]?.text ?? '';
-    let idx = lineCursor % pool.length;
-    if (pool[idx].headline === currentHeadline && pool.length > 1) {
-      idx = (idx + 1) % pool.length;
-    }
-    const picked = pool[idx];
-    setLineCursor(idx + 1);
+  function handleApplyGeneratedLine(vibe: CopyVibeId): string {
+    const picked = generateUniqueStoryCopy(vibe, seenLinesRef.current, lineCursor);
+    setLineCursor((n) => n + 1);
 
     commitState((prev) => {
       const nextTexts = [...prev.texts];
@@ -845,6 +862,7 @@ export function App() {
           onUpdatePlane={handleUpdatePlane}
           onUploadCustomBgCard={handleUploadCustomBgCard}
           onAddSticker={handleAddSticker}
+          onAddRemoteSticker={handleAddRemoteSticker}
           onUploadCustomSticker={handleUploadCustomSticker}
           onUpdateSticker={handleUpdateSticker}
           onMoveStickerOrder={handleMoveStickerOrder}

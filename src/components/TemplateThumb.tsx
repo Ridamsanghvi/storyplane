@@ -20,6 +20,7 @@ export function TemplateThumb({ template, imageCacheRef }: TemplateThumbProps) {
   useEffect(() => {
     let cancelled = false;
     const urls = new Set<string>([template.defaultSampleSrc]);
+    if (template.plane.planeBgImage) urls.add(template.plane.planeBgImage);
     template.stickers.forEach((s) => urls.add(s.src));
 
     Promise.allSettled(

@@ -78,18 +78,6 @@ input[type='checkbox']:checked::before {
   background: var(--bg);
 }
 
-input[type='color'] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 34px;
-  height: 30px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: var(--bg);
-  cursor: pointer;
-}
-
 /* Uniform Range Sliders across iOS Safari, Android Chrome, and Desktop */
 input[type='range'] {
   -webkit-appearance: none;
@@ -908,6 +896,116 @@ canvas {
   justify-content: space-between;
   gap: 10px;
   padding: 6px 0;
+}
+
+/* In-app color swatches (replaces OS native pop-up pickers) */
+.inapp-color-box {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.swatch-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swatch-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(10, 10, 10, 0.24);
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 110ms var(--ease), box-shadow 110ms var(--ease);
+}
+
+.swatch-btn.active {
+  transform: scale(1.12);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+.custom-hsl-mix {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hue-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    #ff3b30,
+    #ffcc00,
+    #34c759,
+    #00c7be,
+    #007aff,
+    #af52de,
+    #ff2d55,
+    #ff3b30
+  );
+  height: 6px;
+  border-radius: 3px;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.iconify-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.iconify-tile {
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-height: 68px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+
+.iconify-tile img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.iconify-tile span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spin {
+  animation: spin360 1s linear infinite;
+}
+
+@keyframes spin360 {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Mobile & Tablet Tuning (Uniform iOS & Android) */

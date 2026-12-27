@@ -8,6 +8,10 @@ export type GridLayoutId =
   | 'digicam-frame';
 
 export type TemplateId =
+  | 'template-denim-pink'
+  | 'template-minimal-clean'
+  | 'template-minimal-split'
+  | 'template-2026-spotify'
   | 'template-mirror'
   | 'template-chain'
   | 'template-crt'
@@ -78,6 +82,8 @@ export interface StickerLayer {
   opacity: number; // 0..1
   blendMode: BlendModeOption;
   pixelated: boolean;
+  tintColor?: string;
+  tintAmount?: number; // 0..1
   visible: boolean;
   locked: boolean;
 }
@@ -113,13 +119,24 @@ export interface MusicWidgetConfig {
   locked: boolean;
 }
 
+export type AssetCategoryId =
+  | 'y2k'
+  | 'light'
+  | 'spotify'
+  | 'denim'
+  | 'badges'
+  | 'minimal'
+  | 'poster'
+  | 'sample';
+
 export interface BuiltinAsset {
   id: string;
   name: string;
-  category: 'sticker' | 'poster' | 'light' | 'sample';
+  category: AssetCategoryId;
   src: string;
   defaultBlend: BlendModeOption;
   defaultWidth: number;
+  defaultY?: number;
   description: string;
 }
 

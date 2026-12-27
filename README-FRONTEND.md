@@ -7,9 +7,12 @@
 - `src/main.tsx` — React root mount wrapped in `AppErrorBoundary`.
 - `src/index.css` — Swiss Mono CSS tokens, cross-OS (iOS Safari + Android Chrome) normalized controls, and vertical top-to-bottom layout.
 - `src/types.ts` — TypeScript types for per-slot photo crop/grade state, plane settings, stickers, and text layers.
-- `src/templates/index.ts` — Dedicated pre-made templates folder (`PREMADE_TEMPLATES`, `GRADE_PRESETS`).
-- `src/presets.ts` — Built-in Gemini asset catalog, sample photos, grid layouts, and live text generator copy banks.
-- `src/canvasRenderer.ts` — HTML5 Canvas engine rendering each photo slot independently (`renderFullStory`), plus enlarged single-photo rendering (`renderSoloPhotoGradeCanvas`) for Solo Color Grade mode.
+- `src/templates/index.ts` — Dedicated pre-made templates folder (`PREMADE_TEMPLATES`, `GRADE_PRESETS`), including Minimal Pure/Split, Denim & Pink, 2026 Top Player, and Y2K presets.
+- `src/presets.ts` — Ordered built-in Asset Store (`Y2K`, `Lights`, `Spotify`, `Denim & Pink`, `2026`, `Minimal`, `Posters`), sample photos, cards, and grid layouts.
+- `src/textGenerator.ts` — Combinatorial generator producing 5,700+ unique non-repeating Story copy combinations across 4 vibes.
+- `src/canvasRenderer.ts` — HTML5 Canvas engine rendering each photo slot independently (`renderFullStory`), cached asset recoloring (`tintColor`), plus enlarged single-photo rendering (`renderSoloPhotoGradeCanvas`) for Solo Color Grade mode.
+- `src/components/InAppColorPicker.tsx` — In-app swatch and HSL color mixer for assets and text without native OS pop-ups.
+- `src/components/IconifyStickerBrowser.tsx` — Live Iconify sticker search converted to inline data URIs for clean Canvas export.
 - `src/promptBuilder.ts` — Builds full-spec and compact Gemini / Nano Banana prompts from active Story state.
 - `src/components/Header.tsx` — Top taskbar with `STORYPLANE` logo, `Undo`, `Reset`, mobile `Share`, and `Save`.
 - `src/components/TopStepNav.tsx` — Primary nav bar below the taskbar (`Template`, `Photos`, `Style`, `Save`, `Layers`).

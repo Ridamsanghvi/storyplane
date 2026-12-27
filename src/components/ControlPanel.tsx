@@ -20,10 +20,12 @@ import {
   Wand2,
 } from 'lucide-react';
 import { ImageCache } from '../canvasRenderer';
-import { BUILTIN_ASSETS, BUILTIN_CARDS, GRID_LAYOUTS, LIVE_TEXT_BANKS, SAMPLE_PHOTOS } from '../presets';
+import { BUILTIN_ASSETS, BUILTIN_CARDS, GRID_LAYOUTS, SAMPLE_PHOTOS } from '../presets';
 import { buildGeminiNanoBananaPrompt } from '../promptBuilder';
 import { GRADE_PRESETS, PREMADE_TEMPLATES } from '../templates';
+import { CopyVibeId, getTotalUniqueTextPoolCount, getVibePoolCount } from '../textGenerator';
 import {
+  AssetCategoryId,
   BlendModeOption,
   BuiltinAsset,
   FrameOverlayId,
@@ -39,6 +41,8 @@ import {
   TextFontStyle,
   TextLayer,
 } from '../types';
+import { IconifyStickerBrowser } from './IconifyStickerBrowser';
+import { InAppColorPicker } from './InAppColorPicker';
 import { SelectionTarget } from './StoryCanvas';
 import { TemplateThumb } from './TemplateThumb';
 import { WorkbenchStep } from './TopStepNav';
@@ -71,6 +75,7 @@ interface ControlPanelProps {
   onUpdatePlane: (patch: Partial<PlaneSettings>) => void;
   onUploadCustomBgCard: (files: FileList | null) => void;
   onAddSticker: (asset: BuiltinAsset) => void;
+  onAddRemoteSticker: (name: string, src: string) => void;
   onUploadCustomSticker: (files: FileList | null) => void;
   onUpdateSticker: (id: string, patch: Partial<StickerLayer>) => void;
   onMoveStickerOrder: (id: string, dir: -1 | 1) => void;
@@ -116,6 +121,7 @@ export function ControlPanel({
   onUpdatePlane,
   onUploadCustomBgCard,
   onAddSticker,
+  onAddRemoteSticker,
   onUploadCustomSticker,
   onUpdateSticker,
   onMoveStickerOrder,
@@ -138,8 +144,8 @@ export function ControlPanel({
   const bgCardInputRef = useRef<HTMLInputElement | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  const [copyVibe, setCopyVibe] = useState<'party' | 'lofi' | 'digicam' | 'street'>('party');
-  const [assetFilter, setAssetFilter] = useState<'all' | 'sticker' | 'poster' | 'light'>('all');
+  const [copyVibe, setCopyVibe] = useState<CopyVibeId>('party');
+  const [assetFilter, setAssetFilter] = useState<'all' | AssetCategoryId | 'search'>('all');
   const [scrambleDisplay, setScrambleDisplay] = useState('');
   const [customAiRequest, setCustomAiRequest] = useState('');
   const [promptMode, setPromptMode] = useState<'full' | 'compact'>('full');
@@ -396,12 +402,6 @@ export function ControlPanel({
                       Clear Card
                     </button>
                   )}
-                  <input
-                    type="color"
-                    value={state.plane.planeBgColor}
-                    onChange={(e) => onUpdatePlane({ planeBgColor: e.target.value })}
-                    aria-label="Plane background color"
-                  />
                 </div>
               </div>
               <input
@@ -761,16 +761,6 @@ export function ControlPanel({
                       />
                       CRT Scanlines
                     </label>
-
-                    <div className="chip-row" style={{ alignItems: 'center' }}>
-                      <span className="section-note">Card BG</span>
-                      <input
-                        type="color"
-                        value={state.plane.planeBgColor}
-                        onChange={(e) => onUpdatePlane({ planeBgColor: e.target.value })}
-                        aria-label="Card background color"
-                      />
-                    </div>
                   </div>
 
                   <div className="chip-row">
@@ -837,9 +827,14 @@ export function ControlPanel({
                 {(
                   [
                     ['all', 'All'],
-                    ['sticker', 'Stickers'],
-                    ['poster', 'Posters'],
+                    ['y2k', 'Y2K'],
                     ['light', 'Lights'],
+                    ['spotify', 'Spotify'],
+                    ['denim', 'Denim & Pink'],
+                    ['badges', '2026'],
+                    ['minimal', 'Minimal'],
+                    ['poster', 'Posters'],
+                    ['search', 'Search Stickers'],
                   ] as const
                 ).map(([cat, label]) => (
                   <button
@@ -853,44 +848,48 @@ export function ControlPanel({
                 ))}
               </div>
 
-              <div className="sticker-catalog">
-                {BUILTIN_ASSETS.filter(
-                  (a) => assetFilter === 'all' || a.category === assetFilter
-                ).map((asset) => (
-                  <div key={asset.id} className="sticker-tile">
-                    <a
-                      className="sticker-dl"
-                      href={asset.src}
-                      download={`${asset.id}.${asset.src.endsWith('.png') ? 'png' : 'jpg'}`}
-                      title={`Download ${asset.name}`}
-                      aria-label={`Download ${asset.name}`}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Download size={12} />
-                    </a>
-                    <button
-                      type="button"
-                      style={{
-                        border: 'none',
-                        background: 'transparent',
-                        padding: 0,
-                        width: '100%',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: '5px',
-                      }}
-                      onClick={() => onAddSticker(asset)}
-                      title={asset.description}
-                    >
-                      <div className="sticker-thumb">
-                        <img src={asset.src} alt={asset.name} loading="lazy" />
-                      </div>
-                      <span>+ {asset.name}</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
+              {assetFilter === 'search' ? (
+                <IconifyStickerBrowser onAddSvgSticker={onAddRemoteSticker} />
+              ) : (
+                <div className="sticker-catalog">
+                  {BUILTIN_ASSETS.filter(
+                    (a) => assetFilter === 'all' || a.category === assetFilter
+                  ).map((asset) => (
+                    <div key={asset.id} className="sticker-tile">
+                      <a
+                        className="sticker-dl"
+                        href={asset.src}
+                        download={`${asset.id}.${asset.src.endsWith('.png') ? 'png' : 'jpg'}`}
+                        title={`Download ${asset.name}`}
+                        aria-label={`Download ${asset.name}`}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Download size={12} />
+                      </a>
+                      <button
+                        type="button"
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          padding: 0,
+                          width: '100%',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}
+                        onClick={() => onAddSticker(asset)}
+                        title={asset.description}
+                      >
+                        <div className="sticker-thumb">
+                          <img src={asset.src} alt={asset.name} loading="lazy" />
+                        </div>
+                        <span>+ {asset.name}</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {selectedSticker && (
@@ -900,12 +899,49 @@ export function ControlPanel({
                   <button
                     type="button"
                     className="btn btn-pill"
+                    disabled={selectedSticker.locked}
                     onClick={() => onDeleteSticker(selectedSticker.id)}
                   >
                     <Trash2 size={12} />
                     <span>Remove</span>
                   </button>
                 </div>
+
+                <InAppColorPicker
+                  label="Asset Color"
+                  value={selectedSticker.tintColor}
+                  allowReset
+                  disabled={selectedSticker.locked}
+                  onChange={(hex) =>
+                    onUpdateSticker(selectedSticker.id, {
+                      tintColor: hex,
+                      tintAmount: hex ? selectedSticker.tintAmount ?? 0.88 : undefined,
+                    })
+                  }
+                />
+
+                {selectedSticker.tintColor && (
+                  <div className="slider-row">
+                    <label htmlFor="st-tint-amt">Color Mix</label>
+                    <input
+                      id="st-tint-amt"
+                      type="range"
+                      min="0.1"
+                      max="1"
+                      step="0.05"
+                      disabled={selectedSticker.locked}
+                      value={selectedSticker.tintAmount ?? 0.88}
+                      onChange={(e) =>
+                        onUpdateSticker(selectedSticker.id, {
+                          tintAmount: Number(e.target.value),
+                        })
+                      }
+                    />
+                    <span className="slider-val">
+                      {Math.round((selectedSticker.tintAmount ?? 0.88) * 100)}%
+                    </span>
+                  </div>
+                )}
 
                 <div className="slider-row">
                   <label htmlFor="st-w">Width</label>
@@ -915,6 +951,7 @@ export function ControlPanel({
                     min="90"
                     max="1200"
                     step="10"
+                    disabled={selectedSticker.locked}
                     value={selectedSticker.width}
                     onChange={(e) =>
                       onUpdateSticker(selectedSticker.id, { width: Number(e.target.value) })
@@ -931,6 +968,7 @@ export function ControlPanel({
                     min="-180"
                     max="180"
                     step="1"
+                    disabled={selectedSticker.locked}
                     value={selectedSticker.rotation}
                     onChange={(e) =>
                       onUpdateSticker(selectedSticker.id, { rotation: Number(e.target.value) })
@@ -1075,7 +1113,7 @@ export function ControlPanel({
               <div className="scramble-line" aria-live="polite">
                 {scrambleDisplay
                   ? `LIVE // ${scrambleDisplay}`
-                  : `${LIVE_TEXT_BANKS[copyVibe].length} LINES READY`}
+                  : `${getVibePoolCount(copyVibe).toLocaleString()} ${copyVibe.toUpperCase()} · ${getTotalUniqueTextPoolCount().toLocaleString()} UNIQUE LINES READY`}
               </div>
             </div>
 
@@ -1257,15 +1295,16 @@ export function ControlPanel({
                       />
                       Box Backing
                     </label>
-                    {!selectedText.chromeGradient && (
-                      <input
-                        type="color"
-                        value={selectedText.color}
-                        onChange={(e) => onUpdateText(selectedText.id, { color: e.target.value })}
-                        aria-label="Text color"
-                      />
-                    )}
                   </div>
+
+                  {!selectedText.chromeGradient && (
+                    <InAppColorPicker
+                      label="Text Color"
+                      value={selectedText.color}
+                      disabled={selectedText.locked}
+                      onChange={(hex) => hex && onUpdateText(selectedText.id, { color: hex })}
+                    />
+                  )}
                 </div>
               )}
             </div>
