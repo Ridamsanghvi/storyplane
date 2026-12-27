@@ -17,7 +17,7 @@
 - `src/components/StoryCanvas.tsx` — Interactive `9:16` preview showing the bottom-left selection badge (`PHOTO SLOT 01`..`04`) and bottom-right resize/delete controls.
 - `src/components/ControlPanel.tsx` — Below-canvas editor containing `Grade | Assets | Text` sub-tabs and step panels.
 - `src/App.tsx` — Top-level state orchestration, atomic `Undo`, per-photo grading/crop handlers, and `1080x1920` PNG/JPG export.
-- `public/assets/` — Static sticker PNGs (`stickers/`), anime mini-posters (`posters/`), and sample photos (`samples/`).
+- `public/assets/` — Static sticker PNGs (`stickers/`), graphic posters & frames (`posters/`), custom card backdrops (`cards/`), and sample photos (`samples/`).
 
 ## How to Tweak
 

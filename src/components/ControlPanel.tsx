@@ -19,7 +19,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { ImageCache } from '../canvasRenderer';
-import { BUILTIN_ASSETS, GRID_LAYOUTS, LIVE_TEXT_BANKS, SAMPLE_PHOTOS } from '../presets';
+import { BUILTIN_ASSETS, BUILTIN_CARDS, GRID_LAYOUTS, LIVE_TEXT_BANKS, SAMPLE_PHOTOS } from '../presets';
 import { buildGeminiNanoBananaPrompt } from '../promptBuilder';
 import { GRADE_PRESETS, PREMADE_TEMPLATES } from '../templates';
 import {
@@ -133,6 +133,7 @@ export function ControlPanel({
   const [dragOver, setDragOver] = useState(false);
 
   const [copyVibe, setCopyVibe] = useState<'party' | 'lofi' | 'digicam' | 'street'>('party');
+  const [assetFilter, setAssetFilter] = useState<'all' | 'sticker' | 'poster' | 'light'>('all');
   const [scrambleDisplay, setScrambleDisplay] = useState('');
   const [customAiRequest, setCustomAiRequest] = useState('');
   const [promptMode, setPromptMode] = useState<'full' | 'compact'>('full');
@@ -407,6 +408,24 @@ export function ControlPanel({
                   e.target.value = '';
                 }}
               />
+              <div className="sample-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                {BUILTIN_CARDS.map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className={`sample-card ${state.plane.planeBgImage === card.src ? 'active' : ''}`}
+                    style={
+                      state.plane.planeBgImage === card.src
+                        ? { borderColor: 'var(--ink)', boxShadow: 'inset 0 0 0 1px var(--ink)' }
+                        : undefined
+                    }
+                    onClick={() => onUpdatePlane({ planeBgImage: card.src })}
+                  >
+                    <img src={card.src} alt={card.name} loading="lazy" />
+                    <span>{card.name}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button
@@ -839,8 +858,30 @@ export function ControlPanel({
                 />
               </div>
 
+              <div className="chip-row">
+                {(
+                  [
+                    ['all', 'All'],
+                    ['sticker', 'Stickers'],
+                    ['poster', 'Posters'],
+                    ['light', 'Lights'],
+                  ] as const
+                ).map(([cat, label]) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`btn btn-pill ${assetFilter === cat ? 'active' : ''}`}
+                    onClick={() => setAssetFilter(cat)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <div className="sticker-catalog">
-                {BUILTIN_ASSETS.map((asset) => (
+                {BUILTIN_ASSETS.filter(
+                  (a) => assetFilter === 'all' || a.category === assetFilter
+                ).map((asset) => (
                   <div key={asset.id} className="sticker-tile">
                     <a
                       className="sticker-dl"

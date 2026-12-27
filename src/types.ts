@@ -12,6 +12,7 @@ export type TemplateId =
   | 'template-chain'
   | 'template-crt'
   | 'template-stamp'
+  | 'template-aura'
   | 'template-blank';
 
 export type GradePresetId =
