@@ -6,6 +6,7 @@ import {
 } from './canvasRenderer';
 import { ControlPanel, StyleSubTab } from './components/ControlPanel';
 import { Header } from './components/Header';
+import { HelpModal } from './components/HelpModal';
 import { SoloGradeOverlay } from './components/SoloGradeOverlay';
 import { SelectionTarget, StoryCanvas } from './components/StoryCanvas';
 import { TopStepNav, WorkbenchStep } from './components/TopStepNav';
@@ -58,6 +59,7 @@ function makeSlot(
     skewX: 0,
     skewY: 0,
     cropRatio: 'slot',
+    gradeMode: 'preset',
     gradePreset,
     grade: grade ? { ...grade } : { ...GRADE_PRESETS[gradePreset].values },
     visible: true,
@@ -92,6 +94,7 @@ function buildStateFromTemplate(
           offsetY: 0,
           rotation: 0,
           cropRatio: 'slot',
+          gradeMode: 'preset',
           gradePreset: tpl.gradePreset,
           grade: { ...tpl.photoGrade },
           visible: true,
@@ -153,6 +156,7 @@ export function App() {
   const [hasCustomPhotos, setHasCustomPhotos] = useState(false);
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
   const [pendingTemplateId, setPendingTemplateId] = useState<TemplateId | null>(null);
+  const [showHelp, setShowHelp] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [catalog, setCatalog] = useState<ResolvedAssetCatalog>(() => ({
     cards: BUILTIN_CARDS,
@@ -180,6 +184,14 @@ export function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const modalOpen = soloGradeIndex !== null || showHelp || pendingTemplateId !== null;
+    document.body.style.overflow = modalOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [soloGradeIndex, showHelp, pendingTemplateId]);
 
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
@@ -446,6 +458,7 @@ export function App() {
       if (existing.locked && patch.locked === undefined) {
         const sanitized: Partial<PhotoSlot> = {};
         if (patch.visible !== undefined) sanitized.visible = patch.visible;
+        if (patch.gradeMode !== undefined) sanitized.gradeMode = patch.gradeMode;
         if (Object.keys(sanitized).length === 0) return prev;
         nextPhotos[index] = { ...existing, ...sanitized };
         return { ...prev, photos: nextPhotos };
@@ -464,6 +477,7 @@ export function App() {
       if (!existing) return prev;
       nextPhotos[index] = {
         ...existing,
+        gradeMode: 'preset',
         gradePreset: presetId,
         grade: { ...preset.values },
       };
@@ -479,6 +493,7 @@ export function App() {
       if (!existing) return prev;
       nextPhotos[index] = {
         ...existing,
+        gradeMode: 'manual',
         grade: { ...existing.grade, ...patch },
       };
       return { ...prev, photos: nextPhotos };
@@ -492,6 +507,7 @@ export function App() {
       ...prev,
       photos: prev.photos.map((slot) => ({
         ...slot,
+        gradeMode: source.gradeMode,
         gradePreset: source.gradePreset,
         grade: { ...source.grade },
       })),
@@ -531,17 +547,17 @@ export function App() {
     flashStatus(`ADDED ${asset.name.toUpperCase()}`);
   }
 
-  function handleAddRemoteSticker(name: string, src: string) {
+  function handleAddRemoteSticker(name: string, src: string, width = 320) {
     const newSticker: StickerLayer = {
       id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-      assetId: 'iconify-live',
+      assetId: 'keyboard-sticker',
       name: name.slice(0, 22),
       src,
       x: 540,
       y: 780,
-      width: 280,
+      width,
       rotation: 0,
-      opacity: 0.96,
+      opacity: 0.98,
       blendMode: 'source-over',
       pixelated: false,
       visible: true,
@@ -889,6 +905,7 @@ export function App() {
         onUndo={handleUndo}
         canUndo={canUndo}
         onReset={handleReset}
+        onOpenHelp={() => setShowHelp(true)}
         onGoToSave={() => setActiveStep('save')}
         onShareStory={handleShareStory}
         canShare={canShare}
@@ -1013,12 +1030,20 @@ export function App() {
           slot={state.photos[soloGradeIndex] || state.photos[0]}
           totalSlots={GRID_LAYOUTS.find((g) => g.id === state.layout)?.slots || 1}
           imageCacheRef={imageCacheRef}
+          onSelectSlot={(idx) => {
+            setSoloGradeIndex(idx);
+            setActivePhotoIndex(idx);
+            setSelection({ kind: 'photo', id: String(idx) });
+          }}
+          onChangeGradeMode={(mode) => handleUpdatePhotoSlot(soloGradeIndex, { gradeMode: mode })}
           onApplyPreset={(presetId) => handleApplyPhotoGradePreset(soloGradeIndex, presetId)}
           onUpdateGrade={(patch) => handleUpdatePhotoGrade(soloGradeIndex, patch)}
           onApplyToAll={() => handleApplyGradeToAllSlots(soloGradeIndex)}
           onDone={handleExitSoloGrade}
         />
       )}
+
+      {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
 
       {pendingTemplateId && (
         <div className="confirm-backdrop" role="dialog" aria-modal="true" aria-label="Discard unsaved changes">

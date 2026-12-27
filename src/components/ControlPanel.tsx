@@ -30,6 +30,7 @@ import {
   BlendModeOption,
   BuiltinAsset,
   FrameOverlayId,
+  GradeMode,
   GradePresetId,
   GridLayoutId,
   MusicWidgetConfig,
@@ -42,8 +43,8 @@ import {
   TextFontStyle,
   TextLayer,
 } from '../types';
-import { IconifyStickerBrowser } from './IconifyStickerBrowser';
 import { InAppColorPicker } from './InAppColorPicker';
+import { KeyboardStickerBox } from './KeyboardStickerBox';
 import { SelectionTarget } from './StoryCanvas';
 import { TemplateThumb } from './TemplateThumb';
 import { WorkbenchStep } from './TopStepNav';
@@ -76,7 +77,7 @@ interface ControlPanelProps {
   onUpdatePlane: (patch: Partial<PlaneSettings>) => void;
   onUploadCustomBgCard: (files: FileList | null) => void;
   onAddSticker: (asset: BuiltinAsset) => void;
-  onAddRemoteSticker: (name: string, src: string) => void;
+  onAddRemoteSticker: (name: string, src: string, width?: number) => void;
   onUploadCustomSticker: (files: FileList | null) => void;
   onUpdateSticker: (id: string, patch: Partial<StickerLayer>) => void;
   onMoveStickerOrder: (id: string, dir: -1 | 1) => void;
@@ -148,7 +149,7 @@ export function ControlPanel({
   const [dragOver, setDragOver] = useState(false);
 
   const [copyVibe, setCopyVibe] = useState<CopyVibeId>('party');
-  const [assetFilter, setAssetFilter] = useState<'all' | AssetCategoryId | 'search'>('all');
+  const [assetFilter, setAssetFilter] = useState<'all' | AssetCategoryId>('all');
   const [scrambleDisplay, setScrambleDisplay] = useState('');
   const [customAiRequest, setCustomAiRequest] = useState('');
   const [promptMode, setPromptMode] = useState<'full' | 'compact'>('full');
@@ -660,171 +661,195 @@ export function ControlPanel({
                     )}
                   </div>
 
-                  <div className="layout-grid">
-                    {Object.values(GRADE_PRESETS).map((preset) => (
+                  {/* Either choose a Preset OR Manual Adjust (never both mixed) */}
+                  <div className="chip-row" role="tablist" aria-label="Color Grade Mode">
+                    {(
+                      [
+                        ['preset', `Use Preset (${Object.keys(GRADE_PRESETS).length})`],
+                        ['manual', 'Manual Adjust'],
+                      ] as [GradeMode, string][]
+                    ).map(([mode, label]) => (
                       <button
-                        key={preset.id}
+                        key={mode}
                         type="button"
-                        className={`layout-option ${activeSlot.gradePreset === preset.id ? 'active' : ''}`}
-                        onClick={() => onApplyPhotoGradePreset(activePhotoIndex, preset.id)}
+                        role="tab"
+                        aria-selected={(activeSlot.gradeMode || 'preset') === mode}
+                        className={`btn btn-pill ${
+                          (activeSlot.gradeMode || 'preset') === mode ? 'active' : ''
+                        }`}
+                        onClick={() => onUpdatePhotoSlot(activePhotoIndex, { gradeMode: mode })}
                       >
-                        <strong>{preset.name}</strong>
-                        <small>{preset.note}</small>
+                        {label}
                       </button>
                     ))}
                   </div>
+
+                  {(activeSlot.gradeMode || 'preset') === 'preset' ? (
+                    <div className="layout-grid">
+                      {Object.values(GRADE_PRESETS).map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          className={`layout-option ${activeSlot.gradePreset === preset.id ? 'active' : ''}`}
+                          onClick={() => onApplyPhotoGradePreset(activePhotoIndex, preset.id)}
+                        >
+                          <strong>{preset.name}</strong>
+                          <small>{preset.note}</small>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="slider-row">
+                        <label htmlFor="g-pixel">Pixelation</label>
+                        <input
+                          id="g-pixel"
+                          type="range"
+                          min="1"
+                          max="24"
+                          step="1"
+                          value={activeSlot.grade.pixelSize}
+                          onChange={(e) =>
+                            onUpdatePhotoGrade(activePhotoIndex, { pixelSize: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.grade.pixelSize}px</span>
+                      </div>
+
+                      <div className="slider-row">
+                        <label htmlFor="g-chrome">Chrome Tint</label>
+                        <input
+                          id="g-chrome"
+                          type="range"
+                          min="-45"
+                          max="60"
+                          step="1"
+                          value={activeSlot.grade.chromeTint}
+                          onChange={(e) =>
+                            onUpdatePhotoGrade(activePhotoIndex, { chromeTint: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.grade.chromeTint}</span>
+                      </div>
+
+                      <div className="slider-row">
+                        <label htmlFor="g-contrast">Contrast</label>
+                        <input
+                          id="g-contrast"
+                          type="range"
+                          min="-30"
+                          max="55"
+                          step="1"
+                          value={activeSlot.grade.metallicContrast}
+                          onChange={(e) =>
+                            onUpdatePhotoGrade(activePhotoIndex, {
+                              metallicContrast: Number(e.target.value),
+                            })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.grade.metallicContrast}</span>
+                      </div>
+
+                      <div className="slider-row">
+                        <label htmlFor="g-lift">Shadow Lift</label>
+                        <input
+                          id="g-lift"
+                          type="range"
+                          min="0"
+                          max="42"
+                          step="1"
+                          value={activeSlot.grade.shadowLift}
+                          onChange={(e) =>
+                            onUpdatePhotoGrade(activePhotoIndex, { shadowLift: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.grade.shadowLift}</span>
+                      </div>
+
+                      <div className="slider-row">
+                        <label htmlFor="g-sat">Saturation</label>
+                        <input
+                          id="g-sat"
+                          type="range"
+                          min="-70"
+                          max="40"
+                          step="1"
+                          value={activeSlot.grade.saturation}
+                          onChange={(e) =>
+                            onUpdatePhotoGrade(activePhotoIndex, { saturation: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.grade.saturation}</span>
+                      </div>
+
+                      <div className="slider-row">
+                        <label htmlFor="g-halation">Flash Bloom</label>
+                        <input
+                          id="g-halation"
+                          type="range"
+                          min="0"
+                          max="45"
+                          step="1"
+                          value={activeSlot.grade.halation}
+                          onChange={(e) =>
+                            onUpdatePhotoGrade(activePhotoIndex, { halation: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.grade.halation}</span>
+                      </div>
+
+                      <div className="slider-row">
+                        <label htmlFor="g-grain">CCD Grain</label>
+                        <input
+                          id="g-grain"
+                          type="range"
+                          min="0"
+                          max="40"
+                          step="1"
+                          value={activeSlot.grade.grain}
+                          onChange={(e) =>
+                            onUpdatePhotoGrade(activePhotoIndex, { grain: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.grade.grain}</span>
+                      </div>
+
+                      <div className="slider-row">
+                        <label htmlFor="g-vig">Vignette</label>
+                        <input
+                          id="g-vig"
+                          type="range"
+                          min="0"
+                          max="60"
+                          step="1"
+                          value={activeSlot.grade.vignette}
+                          onChange={(e) =>
+                            onUpdatePhotoGrade(activePhotoIndex, { vignette: Number(e.target.value) })
+                          }
+                        />
+                        <span className="slider-val">{activeSlot.grade.vignette}</span>
+                      </div>
+
+                      <div className="toggle-row">
+                        <label style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <input
+                            type="checkbox"
+                            checked={activeSlot.grade.scanlines}
+                            onChange={(e) =>
+                              onUpdatePhotoGrade(activePhotoIndex, { scanlines: e.target.checked })
+                            }
+                          />
+                          CRT Scanlines
+                        </label>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <div className="panel-section">
                   <div className="section-head">
-                    <h2 className="section-title">
-                      Pixel & Color Sliders (Slot 0{activePhotoIndex + 1})
-                    </h2>
+                    <h2 className="section-title">Frame Overlay</h2>
                   </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="g-pixel">Pixelation</label>
-                    <input
-                      id="g-pixel"
-                      type="range"
-                      min="1"
-                      max="24"
-                      step="1"
-                      value={activeSlot.grade.pixelSize}
-                      onChange={(e) =>
-                        onUpdatePhotoGrade(activePhotoIndex, { pixelSize: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.grade.pixelSize}px</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="g-chrome">Chrome Tint</label>
-                    <input
-                      id="g-chrome"
-                      type="range"
-                      min="-45"
-                      max="60"
-                      step="1"
-                      value={activeSlot.grade.chromeTint}
-                      onChange={(e) =>
-                        onUpdatePhotoGrade(activePhotoIndex, { chromeTint: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.grade.chromeTint}</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="g-contrast">Contrast</label>
-                    <input
-                      id="g-contrast"
-                      type="range"
-                      min="-30"
-                      max="55"
-                      step="1"
-                      value={activeSlot.grade.metallicContrast}
-                      onChange={(e) =>
-                        onUpdatePhotoGrade(activePhotoIndex, {
-                          metallicContrast: Number(e.target.value),
-                        })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.grade.metallicContrast}</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="g-lift">Shadow Lift</label>
-                    <input
-                      id="g-lift"
-                      type="range"
-                      min="0"
-                      max="42"
-                      step="1"
-                      value={activeSlot.grade.shadowLift}
-                      onChange={(e) =>
-                        onUpdatePhotoGrade(activePhotoIndex, { shadowLift: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.grade.shadowLift}</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="g-sat">Saturation</label>
-                    <input
-                      id="g-sat"
-                      type="range"
-                      min="-70"
-                      max="40"
-                      step="1"
-                      value={activeSlot.grade.saturation}
-                      onChange={(e) =>
-                        onUpdatePhotoGrade(activePhotoIndex, { saturation: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.grade.saturation}</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="g-halation">Flash Bloom</label>
-                    <input
-                      id="g-halation"
-                      type="range"
-                      min="0"
-                      max="45"
-                      step="1"
-                      value={activeSlot.grade.halation}
-                      onChange={(e) =>
-                        onUpdatePhotoGrade(activePhotoIndex, { halation: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.grade.halation}</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="g-grain">CCD Grain</label>
-                    <input
-                      id="g-grain"
-                      type="range"
-                      min="0"
-                      max="40"
-                      step="1"
-                      value={activeSlot.grade.grain}
-                      onChange={(e) =>
-                        onUpdatePhotoGrade(activePhotoIndex, { grain: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.grade.grain}</span>
-                  </div>
-
-                  <div className="slider-row">
-                    <label htmlFor="g-vig">Vignette</label>
-                    <input
-                      id="g-vig"
-                      type="range"
-                      min="0"
-                      max="60"
-                      step="1"
-                      value={activeSlot.grade.vignette}
-                      onChange={(e) =>
-                        onUpdatePhotoGrade(activePhotoIndex, { vignette: Number(e.target.value) })
-                      }
-                    />
-                    <span className="slider-val">{activeSlot.grade.vignette}</span>
-                  </div>
-
-                  <div className="toggle-row">
-                    <label style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <input
-                        type="checkbox"
-                        checked={activeSlot.grade.scanlines}
-                        onChange={(e) =>
-                          onUpdatePhotoGrade(activePhotoIndex, { scanlines: e.target.checked })
-                        }
-                      />
-                      CRT Scanlines
-                    </label>
-                  </div>
-
                   <div className="chip-row">
                     {(
                       [
@@ -885,6 +910,10 @@ export function ControlPanel({
                 />
               </div>
 
+              <KeyboardStickerBox
+                onAddStickerSrc={(name, src, width) => onAddRemoteSticker(name, src, width)}
+              />
+
               <div className="chip-row">
                 {(
                   [
@@ -896,7 +925,6 @@ export function ControlPanel({
                     ['badges', '2026'],
                     ['minimal', 'Minimal'],
                     ['poster', 'Posters'],
-                    ['search', 'Search Stickers'],
                   ] as const
                 ).map(([cat, label]) => (
                   <button
@@ -910,54 +938,50 @@ export function ControlPanel({
                 ))}
               </div>
 
-              {assetFilter === 'search' ? (
-                <IconifyStickerBrowser onAddSvgSticker={onAddRemoteSticker} />
-              ) : (
-                <div className="sticker-catalog">
-                  {catalog.assets.filter(
-                    (a) => assetFilter === 'all' || a.category === assetFilter
-                  ).map((asset) => (
-                    <div key={asset.id} className="sticker-tile">
-                      <a
-                        className="sticker-dl"
-                        href={asset.src}
-                        title={`Download ${asset.name}`}
-                        aria-label={`Download ${asset.name}`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          downloadAssetUrl(
-                            asset.src,
-                            `${asset.id}.${asset.src.endsWith('.png') ? 'png' : 'jpg'}`
-                          );
-                        }}
-                      >
-                        <Download size={12} />
-                      </a>
-                      <button
-                        type="button"
-                        style={{
-                          border: 'none',
-                          background: 'transparent',
-                          padding: 0,
-                          width: '100%',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: '5px',
-                        }}
-                        onClick={() => onAddSticker(asset)}
-                        title={asset.description}
-                      >
-                        <div className="sticker-thumb">
-                          <img src={asset.src} alt={asset.name} crossOrigin="anonymous" loading="lazy" />
-                        </div>
-                        <span>+ {asset.name}</span>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <div className="sticker-catalog">
+                {catalog.assets.filter(
+                  (a) => assetFilter === 'all' || a.category === assetFilter
+                ).map((asset) => (
+                  <div key={asset.id} className="sticker-tile">
+                    <a
+                      className="sticker-dl"
+                      href={asset.src}
+                      title={`Download ${asset.name}`}
+                      aria-label={`Download ${asset.name}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        downloadAssetUrl(
+                          asset.src,
+                          `${asset.id}.${asset.src.endsWith('.png') ? 'png' : 'jpg'}`
+                        );
+                      }}
+                    >
+                      <Download size={12} />
+                    </a>
+                    <button
+                      type="button"
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        padding: 0,
+                        width: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '5px',
+                      }}
+                      onClick={() => onAddSticker(asset)}
+                      title={asset.description}
+                    >
+                      <div className="sticker-thumb">
+                        <img src={asset.src} alt={asset.name} crossOrigin="anonymous" loading="lazy" />
+                      </div>
+                      <span>+ {asset.name}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {selectedSticker && (

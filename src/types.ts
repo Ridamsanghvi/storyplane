@@ -29,7 +29,15 @@ export type GradePresetId =
   | 'crt-pixel'
   | 'warm-2004'
   | 'high-chrome'
+  | 'peach-film'
+  | 'cyber-ice'
+  | 'midnight-bw'
+  | 'dreamy-halation'
+  | 'vintage-amber'
+  | 'web-pixel-99'
   | 'raw-clean';
+
+export type GradeMode = 'preset' | 'manual';
 
 export type BlendModeOption = 'source-over' | 'screen' | 'multiply' | 'overlay';
 
@@ -68,6 +76,7 @@ export interface PhotoSlot {
   skewX: number; // -0.35 .. 0.35
   skewY: number; // -0.35 .. 0.35
   cropRatio: CropRatioId;
+  gradeMode?: GradeMode;
   gradePreset: GradePresetId;
   grade: PhotoGradeSettings;
   visible: boolean;

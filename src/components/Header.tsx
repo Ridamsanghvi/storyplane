@@ -1,9 +1,10 @@
-import { Download, RotateCcw, Share2, Undo2 } from 'lucide-react';
+import { Download, HelpCircle, RotateCcw, Share2, Undo2 } from 'lucide-react';
 
 interface HeaderProps {
   onUndo: () => void;
   canUndo: boolean;
   onReset: () => void;
+  onOpenHelp: () => void;
   onGoToSave: () => void;
   onShareStory: () => void;
   canShare: boolean;
@@ -13,6 +14,7 @@ export function Header({
   onUndo,
   canUndo,
   onReset,
+  onOpenHelp,
   onGoToSave,
   onShareStory,
   canShare,
@@ -28,6 +30,16 @@ export function Header({
       </div>
 
       <div className="topbar-actions">
+        <button
+          type="button"
+          className="btn"
+          onClick={onOpenHelp}
+          title="Help & Gestures Guide"
+          aria-label="Help"
+        >
+          <HelpCircle size={15} strokeWidth={1.75} />
+          <span className="btn-hide-xs">Help</span>
+        </button>
         <button
           type="button"
           className="btn"

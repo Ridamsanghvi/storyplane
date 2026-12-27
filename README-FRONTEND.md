@@ -12,9 +12,10 @@
 - `src/textGenerator.ts` — Combinatorial generator producing 5,700+ unique non-repeating Story copy combinations across 4 vibes.
 - `src/canvasRenderer.ts` — HTML5 Canvas engine rendering each photo slot independently (`renderFullStory`), cached asset recoloring (`tintColor`), plus enlarged single-photo rendering (`renderSoloPhotoGradeCanvas`) for Solo Color Grade mode.
 - `src/components/InAppColorPicker.tsx` — In-app swatch and HSL color mixer for assets and text without native OS pop-ups.
-- `src/components/IconifyStickerBrowser.tsx` — Live Iconify sticker search converted to inline data URIs for clean Canvas export.
+- `src/components/KeyboardStickerBox.tsx` — Mobile keyboard sticker / Gboard image paste & emoji-to-PNG sticker converter.
+- `src/components/HelpModal.tsx` — Top-bar interactive gestures and workflow reference guide.
 - `src/promptBuilder.ts` — Builds full-spec and compact Gemini / Nano Banana prompts from active Story state.
-- `src/components/Header.tsx` — Top taskbar with `STORYPLANE` logo, `Undo`, `Reset`, mobile `Share`, and `Save`.
+- `src/components/Header.tsx` — Top taskbar with `STORYPLANE` logo, `Help`, `Undo`, `Reset`, mobile `Share`, and `Save`.
 - `src/components/TopStepNav.tsx` — Primary nav bar below the taskbar (`Template`, `Photos`, `Style`, `Save`, `Layers`).
 - `src/components/TemplateThumb.tsx` — Renders scaled `194x346` previews for every pre-made template.
 - `src/components/StoryCanvas.tsx` — Interactive `9:16` preview supporting overlay-priority touch halo dragging, double-tap photo crop cycling (`Auto` -> `1:1` -> `4:5` -> `3:4` -> `16:9`), 450ms tap-and-hold layer lock / Solo Color Grade actions, and the bottom-left selection badge (`PHOTO SLOT 01`..`04`).

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { ImageCache, loadImageCached, renderSoloPhotoGradeCanvas } from '../canvasRenderer';
 import { GRADE_PRESETS } from '../templates';
-import { GradePresetId, PhotoGradeSettings, PhotoSlot } from '../types';
+import { GradeMode, GradePresetId, PhotoGradeSettings, PhotoSlot } from '../types';
 
 type AdjustParamKey =
   | 'pixelSize'
@@ -78,6 +78,8 @@ interface SoloGradeOverlayProps {
   slot: PhotoSlot | undefined;
   totalSlots: number;
   imageCacheRef: React.MutableRefObject<ImageCache>;
+  onSelectSlot: (idx: number) => void;
+  onChangeGradeMode: (mode: GradeMode) => void;
   onApplyPreset: (presetId: GradePresetId) => void;
   onUpdateGrade: (patch: Partial<PhotoGradeSettings>) => void;
   onApplyToAll: () => void;
@@ -89,13 +91,15 @@ export function SoloGradeOverlay({
   slot,
   totalSlots,
   imageCacheRef,
+  onSelectSlot,
+  onChangeGradeMode,
   onApplyPreset,
   onUpdateGrade,
   onApplyToAll,
   onDone,
 }: SoloGradeOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [dockTab, setDockTab] = useState<'adjust' | 'presets'>('adjust');
+  const dockTab: GradeMode = slot?.gradeMode || 'preset';
   const [activeParam, setActiveParam] = useState<AdjustParamKey>('metallicContrast');
   const [peekingOriginal, setPeekingOriginal] = useState(false);
   const [imgTick, setImgTick] = useState(0);
@@ -139,7 +143,7 @@ export function SoloGradeOverlay({
       {/* Compact single-bar top bar */}
       <header className="solo-topbar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-          <span className="stage-badge">SOLO GRADE // SLOT 0{slotIndex + 1}</span>
+          <span className="stage-badge">SOLO · 0{slotIndex + 1}</span>
           {slot?.locked && <span className="section-note">[LOCKED]</span>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -181,34 +185,50 @@ export function SoloGradeOverlay({
       {/* Unified fixed bottom iOS-Photos-style dock */}
       {grade && (
         <div className="solo-dock">
-          {/* Segmented dock switch: Adjust vs Presets */}
+          {/* Multi-slot quick switch + Preset vs Manual segmented toggle */}
+          {totalSlots > 1 && (
+            <div className="chip-row" style={{ paddingBottom: '2px' }}>
+              {Array.from({ length: totalSlots }).map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`btn btn-pill ${slotIndex === idx ? 'active' : ''}`}
+                  style={{ minHeight: '28px', fontSize: '10px', padding: '0 9px' }}
+                  onClick={() => onSelectSlot(idx)}
+                >
+                  Slot 0{idx + 1}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="solo-dock-head">
             <div className="chip-row">
               <button
                 type="button"
-                className={`btn btn-pill ${dockTab === 'adjust' ? 'active' : ''}`}
-                onClick={() => setDockTab('adjust')}
-              >
-                Adjust
-              </button>
-              <button
-                type="button"
-                className={`btn btn-pill ${dockTab === 'presets' ? 'active' : ''}`}
-                onClick={() => setDockTab('presets')}
+                className={`btn btn-pill ${dockTab === 'preset' ? 'active' : ''}`}
+                onClick={() => onChangeGradeMode('preset')}
               >
                 Presets ({Object.keys(GRADE_PRESETS).length})
               </button>
+              <button
+                type="button"
+                className={`btn btn-pill ${dockTab === 'manual' ? 'active' : ''}`}
+                onClick={() => onChangeGradeMode('manual')}
+              >
+                Manual Adjust
+              </button>
             </div>
             <span className="section-note" style={{ fontWeight: 700, color: 'var(--ink)' }}>
-              {dockTab === 'presets'
-                ? GRADE_PRESETS[slot?.gradePreset || 'raw-clean'].name.toUpperCase()
+              {dockTab === 'preset'
+                ? GRADE_PRESETS[slot?.gradePreset || 'raw-clean']?.name.toUpperCase()
                 : activeParam === 'scanlines'
                   ? `SCANLINES: ${grade.scanlines ? 'ON' : 'OFF'}`
                   : `${currentMeta.label.toUpperCase()}: ${currentNumericVal}${currentMeta.unit || ''}`}
             </span>
           </div>
 
-          {dockTab === 'adjust' ? (
+          {dockTab === 'manual' ? (
             <>
               {/* Active single precision control bar */}
               <div className="solo-active-slider">
