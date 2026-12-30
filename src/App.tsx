@@ -149,6 +149,7 @@ export function App() {
   const canUndo = doc.past.length > 0;
 
   const [activeStep, setActiveStep] = useState<WorkbenchStep>('template');
+  const [unlockedStage, setUnlockedStage] = useState<1 | 2 | 3 | 4>(1);
   const [styleSubTab, setStyleSubTab] = useState<StyleSubTab>('grade');
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [soloGradeIndex, setSoloGradeIndex] = useState<number | null>(null);
@@ -405,6 +406,7 @@ export function App() {
   }
 
   function handleEnterSoloGrade(photoIdx: number) {
+    setUnlockedStage((s) => (s < 3 ? 3 : s));
     setActivePhotoIndex(photoIdx);
     setSelection({ kind: 'photo', id: String(photoIdx) });
     setStyleSubTab('grade');
@@ -414,23 +416,6 @@ export function App() {
 
   function handleExitSoloGrade() {
     setSoloGradeIndex(null);
-  }
-
-  function handleApplySamplePhoto(sampleSrc: string, label: string) {
-    if (state.photos[activePhotoIndex]?.locked) {
-      flashStatus('LOCKED — HOLD TO UNLOCK');
-      return;
-    }
-    commitState((prev) => {
-      const slots = [...prev.photos];
-      const existing = slots[activePhotoIndex];
-      slots[activePhotoIndex] = existing
-        ? { ...existing, src: sampleSrc, label, zoom: 1, offsetX: 0, offsetY: 0, visible: true }
-        : makeSlot(sampleSrc, label);
-      return { ...prev, photos: slots };
-    });
-    setHasCustomPhotos(true);
-    flashStatus(`LOADED ${label.toUpperCase()}`);
   }
 
   function handleSelectLayout(layout: GridLayoutId) {
@@ -448,6 +433,45 @@ export function App() {
       return { ...prev, layout, photos: nextPhotos };
     });
     setActivePhotoIndex((idx) => Math.min(idx, needed - 1));
+  }
+
+  function scrollToStudioTop() {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }
+
+  function changeStep(step: WorkbenchStep) {
+    if (step !== 'style') setSoloGradeIndex(null);
+    setActiveStep(step);
+    scrollToStudioTop();
+  }
+
+  function changeStyleSubTab(sub: StyleSubTab) {
+    if (sub !== 'grade') setSoloGradeIndex(null);
+    setStyleSubTab(sub);
+    scrollToStudioTop();
+  }
+
+  function handleAdvanceFromTemplate() {
+    setUnlockedStage((s) => (s < 2 ? 2 : s));
+    setSoloGradeIndex(null);
+    setActiveStep('photos');
+    scrollToStudioTop();
+  }
+
+  function handleAdvanceFromPhotos() {
+    setUnlockedStage((s) => (s < 3 ? 3 : s));
+    setStyleSubTab('grade');
+    setActiveStep('style');
+    scrollToStudioTop();
+  }
+
+  function handleAdvanceToSave() {
+    setUnlockedStage(4);
+    setSoloGradeIndex(null);
+    setActiveStep('save');
+    scrollToStudioTop();
   }
 
   function handleUpdatePhotoSlot(index: number, patch: Partial<PhotoSlot>) {
@@ -906,13 +930,15 @@ export function App() {
         canUndo={canUndo}
         onReset={handleReset}
         onOpenHelp={() => setShowHelp(true)}
-        onGoToSave={() => setActiveStep('save')}
+        onGoToSave={handleAdvanceToSave}
         onShareStory={handleShareStory}
         canShare={canShare}
+        saveUnlocked={unlockedStage >= 4}
       />
 
       <TopStepNav
         activeStep={activeStep}
+        unlockedStage={unlockedStage}
         onChangeStep={(step) => {
           if (step !== 'style') setSoloGradeIndex(null);
           setActiveStep(step);
@@ -930,17 +956,17 @@ export function App() {
             if (!sel) return;
             if (sel.kind === 'photo') {
               setActivePhotoIndex(Number(sel.id) || 0);
-              if (activeStep !== 'layers' && (sel.isTap || activeStep !== 'photos')) {
+              if (unlockedStage >= 3 && activeStep !== 'layers' && (sel.isTap || activeStep !== 'photos')) {
                 setStyleSubTab('grade');
                 setActiveStep('style');
               }
             } else if (sel.kind === 'sticker' || sel.kind === 'music') {
-              if (activeStep !== 'layers') {
+              if (unlockedStage >= 3 && activeStep !== 'layers') {
                 setStyleSubTab('assets');
                 setActiveStep('style');
               }
             } else if (sel.kind === 'text') {
-              if (activeStep !== 'layers') {
+              if (unlockedStage >= 3 && activeStep !== 'layers') {
                 setStyleSubTab('text');
                 setActiveStep('style');
               }
@@ -974,15 +1000,13 @@ export function App() {
 
         <ControlPanel
           activeStep={activeStep}
-          onChangeStep={(step) => {
-            if (step !== 'style') setSoloGradeIndex(null);
-            setActiveStep(step);
-          }}
+          unlockedStage={unlockedStage}
+          onChangeStep={changeStep}
+          onAdvanceFromTemplate={handleAdvanceFromTemplate}
+          onAdvanceFromPhotos={handleAdvanceFromPhotos}
+          onAdvanceToSave={handleAdvanceToSave}
           styleSubTab={styleSubTab}
-          onChangeStyleSubTab={(sub) => {
-            if (sub !== 'grade') setSoloGradeIndex(null);
-            setStyleSubTab(sub);
-          }}
+          onChangeStyleSubTab={changeStyleSubTab}
           state={state}
           activePhotoIndex={activePhotoIndex}
           soloGradeIndex={soloGradeIndex}
@@ -995,7 +1019,6 @@ export function App() {
           onUploadPhotos={handleUploadPhotos}
           onReplaceSlotPhoto={handleReplaceSlotPhoto}
           onDeleteSlotPhoto={handleDeleteSlotPhoto}
-          onApplySamplePhoto={handleApplySamplePhoto}
           onSelectLayout={handleSelectLayout}
           onUpdatePhotoSlot={handleUpdatePhotoSlot}
           onApplyPhotoGradePreset={handleApplyPhotoGradePreset}
@@ -1062,6 +1085,7 @@ export function App() {
                 className="btn btn-accent"
                 onClick={() => {
                   setPendingTemplateId(null);
+                  setUnlockedStage(4);
                   setActiveStep('save');
                 }}
               >

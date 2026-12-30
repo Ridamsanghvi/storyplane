@@ -8,6 +8,7 @@ interface HeaderProps {
   onGoToSave: () => void;
   onShareStory: () => void;
   canShare: boolean;
+  saveUnlocked: boolean;
 }
 
 export function Header({
@@ -18,6 +19,7 @@ export function Header({
   onGoToSave,
   onShareStory,
   canShare,
+  saveUnlocked,
 }: HeaderProps) {
   return (
     <header className="topbar">
@@ -55,15 +57,17 @@ export function Header({
           <RotateCcw size={15} strokeWidth={1.75} />
           <span className="btn-hide-xs">Reset</span>
         </button>
-        {canShare && (
+        {saveUnlocked && canShare && (
           <button type="button" className="btn" onClick={onShareStory} title="Share Story" aria-label="Share">
             <Share2 size={15} strokeWidth={1.75} />
           </button>
         )}
-        <button type="button" className="btn btn-accent" onClick={onGoToSave}>
-          <Download size={15} strokeWidth={1.75} />
-          <span>Save</span>
-        </button>
+        {saveUnlocked && (
+          <button type="button" className="btn btn-accent" onClick={onGoToSave}>
+            <Download size={15} strokeWidth={1.75} />
+            <span>Save</span>
+          </button>
+        )}
       </div>
     </header>
   );

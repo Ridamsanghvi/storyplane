@@ -16,7 +16,7 @@
 - `src/components/HelpModal.tsx` — Top-bar interactive gestures and workflow reference guide.
 - `src/promptBuilder.ts` — Builds full-spec and compact Gemini / Nano Banana prompts from active Story state.
 - `src/components/Header.tsx` — Top taskbar with `STORYPLANE` logo, `Help`, `Undo`, `Reset`, mobile `Share`, and `Save`.
-- `src/components/TopStepNav.tsx` — Primary nav bar below the taskbar (`Template`, `Photos`, `Style`, `Save`, `Layers`).
+- `src/components/TopStepNav.tsx` — Progressive top step bar revealing tabs in order as stages unlock (`Template` -> `Photos` -> `Style` & `Layers` -> `Save`).
 - `src/components/TemplateThumb.tsx` — Renders scaled `194x346` previews for every pre-made template.
 - `src/components/StoryCanvas.tsx` — Interactive `9:16` preview supporting overlay-priority touch halo dragging, double-tap photo crop cycling (`Auto` -> `1:1` -> `4:5` -> `3:4` -> `16:9`), 450ms tap-and-hold layer lock / Solo Color Grade actions, and the bottom-left selection badge (`PHOTO SLOT 01`..`04`).
 - `src/components/SoloGradeOverlay.tsx` — Single-screen iOS-mechanism full-viewport photo grade editor (`Adjust` parameter dials, `Presets`, press-and-hold Original compare, zero scrolling).

@@ -53,7 +53,11 @@ export type StyleSubTab = 'grade' | 'assets' | 'text';
 
 interface ControlPanelProps {
   activeStep: WorkbenchStep;
+  unlockedStage: number;
   onChangeStep: (step: WorkbenchStep) => void;
+  onAdvanceFromTemplate: () => void;
+  onAdvanceFromPhotos: () => void;
+  onAdvanceToSave: () => void;
   styleSubTab: StyleSubTab;
   onChangeStyleSubTab: (sub: StyleSubTab) => void;
   state: StoryProjectState;
@@ -68,7 +72,6 @@ interface ControlPanelProps {
   onUploadPhotos: (files: FileList | null) => void;
   onReplaceSlotPhoto: (index: number, files: FileList | null) => void;
   onDeleteSlotPhoto: (index: number) => void;
-  onApplySamplePhoto: (sampleSrc: string, label: string) => void;
   onSelectLayout: (layout: GridLayoutId) => void;
   onUpdatePhotoSlot: (index: number, patch: Partial<PhotoSlot>) => void;
   onApplyPhotoGradePreset: (index: number, presetId: GradePresetId) => void;
@@ -100,7 +103,11 @@ const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789//.:';
 
 export function ControlPanel({
   activeStep,
+  unlockedStage,
   onChangeStep,
+  onAdvanceFromTemplate,
+  onAdvanceFromPhotos,
+  onAdvanceToSave,
   styleSubTab,
   onChangeStyleSubTab,
   state,
@@ -115,7 +122,6 @@ export function ControlPanel({
   onUploadPhotos,
   onReplaceSlotPhoto,
   onDeleteSlotPhoto,
-  onApplySamplePhoto,
   onSelectLayout,
   onUpdatePhotoSlot,
   onApplyPhotoGradePreset,
@@ -143,6 +149,8 @@ export function ControlPanel({
   imageCacheRef,
 }: ControlPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const photoTabSlotInputRef = useRef<HTMLInputElement | null>(null);
+  const [photoTabTargetSlot, setPhotoTabTargetSlot] = useState(0);
   const replaceSlotInputRef = useRef<HTMLInputElement | null>(null);
   const stickerInputRef = useRef<HTMLInputElement | null>(null);
   const bgCardInputRef = useRef<HTMLInputElement | null>(null);
@@ -271,7 +279,7 @@ export function ControlPanel({
             e.target.value = '';
           }}
         />
-        {/* STEP 1: PRE-MADE TEMPLATE FOLDER + FRAME COUNT + ADD BG */}
+        {/* STEP 1: PRE-MADE TEMPLATES -> TEMPLATE BACKGROUND -> IMAGE FRAMES */}
         {activeStep === 'template' && (
           <>
             <div className="panel-section">
@@ -295,26 +303,6 @@ export function ControlPanel({
                       <strong>{tpl.name}</strong>
                       <small>{tpl.subtitle}</small>
                     </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="panel-section">
-              <div className="section-head">
-                <h2 className="section-title">Image Frames ({activeLayoutMeta.slots} slots)</h2>
-                <span className="section-note">Choose how many photos</span>
-              </div>
-              <div className="chip-row">
-                {GRID_LAYOUTS.map((layout) => (
-                  <button
-                    key={layout.id}
-                    type="button"
-                    className={`btn btn-pill ${state.layout === layout.id ? 'active' : ''}`}
-                    onClick={() => onSelectLayout(layout.id)}
-                    title={layout.hint}
-                  >
-                    {layout.slots} · {layout.name}
                   </button>
                 ))}
               </div>
@@ -359,24 +347,47 @@ export function ControlPanel({
               </div>
             </div>
 
+            <div className="panel-section">
+              <div className="section-head">
+                <h2 className="section-title">Image Frames ({activeLayoutMeta.slots} slots)</h2>
+                <span className="section-note">Choose 1–4 slots</span>
+              </div>
+              <div className="layout-grid">
+                {GRID_LAYOUTS.map((layout) => (
+                  <button
+                    key={layout.id}
+                    type="button"
+                    className={`layout-option ${state.layout === layout.id ? 'active' : ''}`}
+                    onClick={() => onSelectLayout(layout.id)}
+                    title={layout.hint}
+                  >
+                    <strong>
+                      {layout.slots} · {layout.name}
+                    </strong>
+                    <small>{layout.hint}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <button
               type="button"
               className="btn btn-primary btn-full"
-              onClick={() => onChangeStep('photos')}
+              onClick={onAdvanceFromTemplate}
             >
-              <span>Next: Add Custom Photos</span>
+              <span>Next: Add Photos</span>
               <ArrowRight size={15} />
             </button>
           </>
         )}
 
-        {/* STEP 2: UPLOAD CUSTOM PHOTOS, CUSTOM CARD BACKDROP & GRID */}
+        {/* STEP 2: ADD PHOTOS ONLY */}
         {activeStep === 'photos' && (
           <>
             <div className="panel-section">
               <div className="section-head">
-                <h2 className="section-title">Upload Custom Photos</h2>
-                <span className="section-note">Fills slots 1–4</span>
+                <h2 className="section-title">Add Photos ({activeLayoutMeta.slots} slot{activeLayoutMeta.slots > 1 ? 's' : ''})</h2>
+                <span className="section-note">From phone gallery or files</span>
               </div>
 
               <div
@@ -393,8 +404,10 @@ export function ControlPanel({
                 }}
               >
                 <div>
-                  <strong style={{ fontSize: '13px', display: 'block' }}>Add 1–4 custom photos</strong>
-                  <span className="section-note">From phone gallery or Pinterest saves</span>
+                  <strong style={{ fontSize: '13px', display: 'block' }}>
+                    Add {activeLayoutMeta.slots > 1 ? `1–${activeLayoutMeta.slots} photos` : 'your photo'}
+                  </strong>
+                  <span className="section-note">Stays private on your browser</span>
                 </div>
                 <button
                   type="button"
@@ -402,7 +415,7 @@ export function ControlPanel({
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <ImagePlus size={15} />
-                  <span>Upload Photos</span>
+                  <span>Add Photos</span>
                 </button>
                 <input
                   ref={fileInputRef}
@@ -417,95 +430,43 @@ export function ControlPanel({
                 />
               </div>
 
-              <div className="section-head" style={{ marginTop: '4px' }}>
-                <span className="section-note">Or tap a test image for Slot 0{activePhotoIndex + 1}</span>
-              </div>
-              <div className="sample-grid">
-                {catalog.samples.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className="sample-card"
-                    onClick={() => onApplySamplePhoto(s.src, s.label)}
-                  >
-                    <img src={s.src} alt={s.label} crossOrigin="anonymous" loading="lazy" />
-                    <span>{s.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+              <input
+                ref={photoTabSlotInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  onReplaceSlotPhoto(photoTabTargetSlot, e.target.files);
+                  e.target.value = '';
+                }}
+              />
 
-            <div className="panel-section">
-              <div className="section-head">
-                <h2 className="section-title">Grid Layout ({activeLayoutMeta.slots} slots)</h2>
-              </div>
-              <div className="layout-grid">
-                {GRID_LAYOUTS.map((layout) => (
-                  <button
-                    key={layout.id}
-                    type="button"
-                    className={`layout-option ${state.layout === layout.id ? 'active' : ''}`}
-                    onClick={() => onSelectLayout(layout.id)}
-                  >
-                    <strong>{layout.name}</strong>
-                    <small>{layout.hint}</small>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="panel-section">
-              <div className="section-head">
-                <h2 className="section-title">Custom Card Backdrop</h2>
+              {activeLayoutMeta.slots > 1 && (
                 <div className="chip-row">
-                  <button
-                    type="button"
-                    className="btn btn-pill"
-                    onClick={() => bgCardInputRef.current?.click()}
-                  >
-                    <Upload size={12} />
-                    <span>Upload Card</span>
-                  </button>
-                  {state.plane.planeBgImage && (
+                  {Array.from({ length: activeLayoutMeta.slots }).map((_, idx) => (
                     <button
+                      key={idx}
                       type="button"
                       className="btn btn-pill"
-                      onClick={() => onUpdatePlane({ planeBgImage: null })}
+                      onClick={() => {
+                        setPhotoTabTargetSlot(idx);
+                        photoTabSlotInputRef.current?.click();
+                      }}
                     >
-                      Clear Card
+                      <Upload size={12} />
+                      <span>Slot 0{idx + 1} Photo</span>
                     </button>
-                  )}
+                  ))}
                 </div>
-              </div>
-              <div className="sample-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                {catalog.cards.map((card) => (
-                  <button
-                    key={card.id}
-                    type="button"
-                    className={`sample-card ${state.plane.planeBgImage === card.src ? 'active' : ''}`}
-                    style={
-                      state.plane.planeBgImage === card.src
-                        ? { borderColor: 'var(--ink)', boxShadow: 'inset 0 0 0 1px var(--ink)' }
-                        : undefined
-                    }
-                    onClick={() => onUpdatePlane({ planeBgImage: card.src })}
-                  >
-                    <img src={card.src} alt={card.name} crossOrigin="anonymous" loading="lazy" />
-                    <span>{card.name}</span>
-                  </button>
-                ))}
-              </div>
+              )}
             </div>
 
             <button
               type="button"
               className="btn btn-primary btn-full"
-              onClick={() => {
-                onChangeStyleSubTab('grade');
-                onChangeStep('style');
-              }}
+              onClick={onAdvanceFromPhotos}
             >
-              <span>Next: Grade, Assets & Text</span>
+              <span>Next: Style &amp; Layers</span>
               <ArrowRight size={15} />
             </button>
           </>
@@ -876,9 +837,9 @@ export function ControlPanel({
             <button
               type="button"
               className="btn btn-primary btn-full"
-              onClick={() => onChangeStep('save')}
+              onClick={() => onChangeStyleSubTab('assets')}
             >
-              <span>Next: Save PNG or Prompt</span>
+              <span>Continue: Add Assets</span>
               <ArrowRight size={15} />
             </button>
           </>
@@ -1166,9 +1127,9 @@ export function ControlPanel({
             <button
               type="button"
               className="btn btn-primary btn-full"
-              onClick={() => onChangeStep('save')}
+              onClick={() => onChangeStyleSubTab('text')}
             >
-              <span>Next: Save PNG or Prompt</span>
+              <span>Continue: Add Text</span>
               <ArrowRight size={15} />
             </button>
           </>
@@ -1401,12 +1362,56 @@ export function ControlPanel({
               )}
             </div>
 
+            <div className="panel-section">
+              <div className="section-head">
+                <h2 className="section-title">Review &amp; Tweak Anything</h2>
+                <span className="section-note">Optional quick edits</span>
+              </div>
+              <div className="chip-row">
+                <button
+                  type="button"
+                  className="btn btn-pill"
+                  onClick={() => onChangeStep('template')}
+                >
+                  Edit Template
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-pill"
+                  onClick={() => onChangeStep('photos')}
+                >
+                  Change Photos
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-pill"
+                  onClick={() => onChangeStyleSubTab('grade')}
+                >
+                  Tweak Grade
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-pill"
+                  onClick={() => onChangeStyleSubTab('assets')}
+                >
+                  Tweak Assets
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-pill"
+                  onClick={() => onChangeStep('layers')}
+                >
+                  Manage Layers
+                </button>
+              </div>
+            </div>
+
             <button
               type="button"
               className="btn btn-primary btn-full"
-              onClick={() => onChangeStep('save')}
+              onClick={onAdvanceToSave}
             >
-              <span>Next: Save PNG or Prompt</span>
+              <span>Next: Save Story</span>
               <ArrowRight size={15} />
             </button>
           </>
@@ -1730,6 +1735,15 @@ export function ControlPanel({
                 </div>
               ))}
             </div>
+
+            <button
+              type="button"
+              className="btn btn-primary btn-full"
+              onClick={() => onChangeStep(unlockedStage >= 4 ? 'save' : 'style')}
+            >
+              <span>{unlockedStage >= 4 ? 'Next: Save Story' : 'Continue: Style'}</span>
+              <ArrowRight size={15} />
+            </button>
           </div>
         )}
       </div>

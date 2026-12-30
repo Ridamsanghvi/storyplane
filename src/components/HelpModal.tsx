@@ -6,8 +6,8 @@ interface HelpModalProps {
 
 const HELP_SECTIONS = [
   {
-    title: '1. Templates, Scenery & Frames Only',
-    body: 'Open Template to choose Minimal, Scenery, Denim & Pink, or Y2K vibes. Pick Frames Only to place 1–4 plain photo slots, and use + Add BG to upload or pick any backdrop.',
+    title: '1. Guided Step Flow (Template -> Photos -> Style -> Layers -> Save)',
+    body: 'Start in Template: pick a style, customize the Template Background (+ Add BG), and choose 1–4 Image Frames. Tap Next to unlock Photos, then Style & Layers (Grade -> Assets -> Text -> Tweak Anything), then Save.',
   },
   {
     title: '2. Moving Photos vs Moving Assets',

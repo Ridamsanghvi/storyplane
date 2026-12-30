@@ -1,65 +1,49 @@
 import { Download, ImagePlus, Layers, LayoutTemplate, Palette } from 'lucide-react';
 
-export type WorkbenchStep = 'template' | 'photos' | 'style' | 'save' | 'layers';
+export type WorkbenchStep = 'template' | 'photos' | 'style' | 'layers' | 'save';
 
 interface TopStepNavProps {
   activeStep: WorkbenchStep;
+  unlockedStage: number;
   onChangeStep: (step: WorkbenchStep) => void;
 }
 
-export function TopStepNav({ activeStep, onChangeStep }: TopStepNavProps) {
+const STEP_ITEMS: {
+  id: WorkbenchStep;
+  label: string;
+  minStage: number;
+  Icon: typeof LayoutTemplate;
+}[] = [
+  { id: 'template', label: 'Template', minStage: 1, Icon: LayoutTemplate },
+  { id: 'photos', label: 'Photos', minStage: 2, Icon: ImagePlus },
+  { id: 'style', label: 'Style', minStage: 3, Icon: Palette },
+  { id: 'layers', label: 'Layers', minStage: 3, Icon: Layers },
+  { id: 'save', label: 'Save', minStage: 4, Icon: Download },
+];
+
+export function TopStepNav({ activeStep, unlockedStage, onChangeStep }: TopStepNavProps) {
+  const visibleSteps = STEP_ITEMS.filter((s) => unlockedStage >= s.minStage);
+
   return (
-    <nav className="top-step-nav" role="tablist" aria-label="Editor sections">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeStep === 'template'}
-        className={`step-btn ${activeStep === 'template' ? 'active' : ''}`}
-        onClick={() => onChangeStep('template')}
-      >
-        <LayoutTemplate size={14} strokeWidth={1.75} className="step-icon-hide-xs" />
-        <span>Template</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeStep === 'photos'}
-        className={`step-btn ${activeStep === 'photos' ? 'active' : ''}`}
-        onClick={() => onChangeStep('photos')}
-      >
-        <ImagePlus size={14} strokeWidth={1.75} className="step-icon-hide-xs" />
-        <span>Photos</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeStep === 'style'}
-        className={`step-btn ${activeStep === 'style' ? 'active' : ''}`}
-        onClick={() => onChangeStep('style')}
-      >
-        <Palette size={14} strokeWidth={1.75} className="step-icon-hide-xs" />
-        <span>Style</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeStep === 'save'}
-        className={`step-btn ${activeStep === 'save' ? 'active' : ''}`}
-        onClick={() => onChangeStep('save')}
-      >
-        <Download size={14} strokeWidth={1.75} className="step-icon-hide-xs" />
-        <span>Save</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeStep === 'layers'}
-        className={`step-btn ${activeStep === 'layers' ? 'active' : ''}`}
-        onClick={() => onChangeStep('layers')}
-      >
-        <Layers size={14} strokeWidth={1.75} className="step-icon-hide-xs" />
-        <span>Layers</span>
-      </button>
+    <nav
+      className="top-step-nav"
+      role="tablist"
+      aria-label="Editor sections"
+      style={{ gridTemplateColumns: `repeat(${visibleSteps.length}, minmax(0, 1fr))` }}
+    >
+      {visibleSteps.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={activeStep === id}
+          className={`step-btn ${activeStep === id ? 'active' : ''}`}
+          onClick={() => onChangeStep(id)}
+        >
+          <Icon size={14} strokeWidth={1.75} className="step-icon-hide-xs" />
+          <span>{label}</span>
+        </button>
+      ))}
     </nav>
   );
 }
