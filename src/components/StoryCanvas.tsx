@@ -54,6 +54,7 @@ interface StoryCanvasProps {
   exportCanvasRef: React.MutableRefObject<HTMLCanvasElement | null>;
   imageCacheRef: React.MutableRefObject<ImageCache>;
   statusMessage: string;
+  canDragOnCanvas?: boolean;
 }
 
 export function StoryCanvas({
@@ -74,6 +75,7 @@ export function StoryCanvas({
   exportCanvasRef,
   imageCacheRef,
   statusMessage,
+  canDragOnCanvas = true,
 }: StoryCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hitBoxesRef = useRef<HitBox[]>([]);
@@ -262,10 +264,12 @@ export function StoryCanvas({
 
     const canvas = canvasRef.current;
     if (!canvas) return;
-    try {
-      canvas.setPointerCapture(e.pointerId);
-    } catch {
-      // Safe fallback
+    if (canDragOnCanvas) {
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Safe fallback
+      }
     }
 
     const pt = clientToStoryCoords(e.clientX, e.clientY);
@@ -375,7 +379,7 @@ export function StoryCanvas({
       clearHoldTimer();
     }
 
-    if (drag.locked) return;
+    if (!canDragOnCanvas || drag.locked) return;
 
     if (drag.target.kind === 'sticker') {
       onMoveSticker(drag.target.id, Math.round(drag.origX + dx), Math.round(drag.origY + dy));
@@ -404,7 +408,7 @@ export function StoryCanvas({
     }
 
     const drag = dragRef.current;
-    if (drag && drag.active && !drag.moved && drag.target.kind === 'photo') {
+    if (e.type !== 'pointercancel' && drag && drag.active && !drag.moved && drag.target.kind === 'photo') {
       const now = Date.now();
       const pt = clientToStoryCoords(e.clientX, e.clientY);
       const prev = lastTapRef.current;
@@ -469,6 +473,7 @@ export function StoryCanvas({
         <canvas
           ref={canvasRef}
           className={`story-canvas ${dragging ? 'dragging' : ''}`}
+          style={{ touchAction: canDragOnCanvas ? 'none' : 'pan-y' }}
           width={Math.round(STORY_WIDTH * PREVIEW_SCALE)}
           height={Math.round(STORY_HEIGHT * PREVIEW_SCALE)}
           onPointerDown={handlePointerDown}

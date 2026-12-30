@@ -19,23 +19,26 @@
   box-sizing: border-box;
   margin: 0;
   -webkit-tap-highlight-color: transparent;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-*::-webkit-scrollbar,
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-  display: none;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  overflow-x: hidden;
   scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.bg-strip::-webkit-scrollbar,
+.solo-dial-strip::-webkit-scrollbar,
+.solo-preset-strip::-webkit-scrollbar,
+.solo-strip-list::-webkit-scrollbar,
+.help-list::-webkit-scrollbar,
+textarea::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 body {
@@ -46,9 +49,6 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overscroll-behavior-y: contain;
-  overflow-x: hidden;
-  scrollbar-width: none;
 }
 
 button,
@@ -166,6 +166,8 @@ canvas {
   flex-direction: column;
   background: var(--bg);
   padding-bottom: env(safe-area-inset-bottom, 0px);
+  overflow-x: clip;
+  touch-action: pan-y;
 }
 
 /* 1. StoryPlane Taskbar */
@@ -1124,6 +1126,8 @@ canvas {
   overflow-x: auto;
   padding: 2px 0 4px;
   scrollbar-width: none;
+  -ms-overflow-style: none;
+  touch-action: pan-x pan-y;
 }
 
 .solo-dial-btn {

@@ -996,6 +996,7 @@ export function App() {
           exportCanvasRef={exportCanvasRef}
           imageCacheRef={imageCacheRef}
           statusMessage={statusMessage}
+          canDragOnCanvas={activeStep === 'style' || activeStep === 'layers'}
         />
 
         <ControlPanel
